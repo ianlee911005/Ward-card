@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         查房小幫手 (HIS 唯讀擷取)
 // @namespace    his-ward-helper
-// @version      0.9.6
+// @version      0.9.8
 // @updateURL    https://raw.githubusercontent.com/ianlee911005/Ward-card/main/his-ward-helper.user.js
 // @downloadURL  https://raw.githubusercontent.com/ianlee911005/Ward-card/main/his-ward-helper.user.js
 // @description  唯讀擷取病人資料（TPR、檢驗、NIS I/O、護理紀錄24h等），本機去識別化後整理成給 Claude 的資料包
@@ -4020,7 +4020,7 @@ const cHex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join
 
 /* 由「你自己輸入的密碼」衍生：AES-GCM（加密）、HMAC（把床號變成看不出來的列代號）、通關碼 tok（窗口的門鎖，單向推得出，反推不回密碼） */
 async function cloudKeys(pass) {
-  if (!pass || String(pass).length < 12) throw new Error('密碼太短');
+  if (!pass || String(pass).length < 8) throw new Error('密碼太短');
   const base = await crypto.subtle.importKey('raw', cEnc(String(pass)), 'PBKDF2', false, ['deriveBits']);
   const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: cEnc(CLOUD_SALT), iterations: CLOUD_ITER }, base, 768));
   const aes = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
@@ -4097,7 +4097,7 @@ const DIR_URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbwVBCu1fhfw3La8
 const DIR_SALT_ID = 'hwh-dir-id-v1';
 const DIR_SALT_KEY = 'hwh-dir-key-v1';
 async function dirKeys(pass) {
-  if (!pass || String(pass).length < 12) throw new Error('密碼太短');
+  if (!pass || String(pass).length < 8) throw new Error('密碼太短');
   const base = await crypto.subtle.importKey('raw', cEnc(String(pass)), 'PBKDF2', false, ['deriveBits']);
   const idBits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: cEnc(DIR_SALT_ID), iterations: CLOUD_ITER }, base, 128));
   const keyBits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: cEnc(DIR_SALT_KEY), iterations: CLOUD_ITER }, base, 256));
@@ -4119,9 +4119,22 @@ async function dirOpen(keys, ct) {
   return { u: o.u };
 }
 /* send(payload) → Promise<回應>（同上：腳本用 GM_xmlhttpRequest，手機頁用 fetch） */
+const DIR_DUP = '這組密碼已經有帳號在用了，請換一組不一樣的密碼。（如果是你自己的帳號要換 Sheet 網址：先按「註銷帳號」，再重新「儲存」。）';
 async function dirRegister(send, pass, u) {
   const keys = await dirKeys(pass);
-  const r = await send({ op: 'reg', id: keys.id, ct: await dirSeal(keys, u) });
+  const ct = await dirSeal(keys, u);
+  // 先看這組密碼有沒有人用過：同一組密碼就是同一個帳號，兩個人用同一組會互相蓋掉對方的網址
+  const g = await send({ op: 'get', id: keys.id });
+  if (g && g.ok) {
+    let cur = ''; try { cur = (await dirOpen(keys, g.ct)).u; } catch (e) { cur = ''; }
+    if (cur === u) return keys.id; // 已經存過同一個網址，不用動
+    throw new Error(DIR_DUP);
+  }
+  if (!g || g.err !== 'not-found') throw new Error('儲存失敗：' + ((g && g.err) || '無回應'));
+  // 新增（伺服器端只在「還沒有」時才寫入，避免兩人同時存同一組）；舊版電話簿沒有 add 時退回 reg
+  let r = await send({ op: 'add', id: keys.id, ct });
+  if (r && !r.ok && r.err === 'bad-op') r = await send({ op: 'reg', id: keys.id, ct });
+  if (r && !r.ok && r.err === 'exists') throw new Error(DIR_DUP);
   if (!r || !r.ok) throw new Error('儲存失敗：' + ((r && r.err) || '無回應'));
   return keys.id;
 }
@@ -4136,12 +4149,13 @@ async function dirRemove(send, pass) {
   const r = await send({ op: 'del', id: keys.id });
   if (!r || !r.ok) throw new Error('刪除失敗：' + ((r && r.err) || '無回應'));
 }
-/* 自己設定的密碼：至少 12 字，擋掉明顯太弱的（全數字、不同的字太少）。回傳問題說明，沒問題回傳空字串 */
+/* 自己設定的密碼：至少 8 字，擋掉明顯太弱的（全數字、不同的字太少）。回傳問題說明，沒問題回傳空字串 */
 function passIssue(v) {
   v = String(v || '');
-  if (v.length < 12) return '密碼至少 12 字（建議用 3～4 個詞組成的句子，不要用生日或電話）';
+  if (v.length < 8) return '密碼至少 8 字（建議用 3～4 個詞組成的句子，不要用生日或電話）';
   if (/^\d+$/.test(v)) return '密碼不能只有數字';
   if (new Set(Array.from(v)).size < 6) return '密碼太單調（不同的字太少）';
+  if (/^(.{1,4})\1+$/su.test(v)) return '密碼不能是同一小段一直重複';
   return '';
 }
 
@@ -4568,7 +4582,7 @@ function showCloudOverlay(alias) {
   // 1. 密碼（通關碼由密碼自動推出）
   const keyLine = mk('div', 'font-size:12px;margin-top:4px;');
   const pw = mk('input', '', '');
-  pw.type = 'password'; pw.autocomplete = 'off'; pw.placeholder = '自己想一組密碼（至少 12 字，建議 3～4 個詞）';
+  pw.type = 'password'; pw.autocomplete = 'off'; pw.placeholder = '自己想一組密碼（至少 8 字，建議 3～4 個詞）';
   pw.value = cloudCfg().p;
   const code = mk('textarea', 'height:110px;font:11px/1.3 monospace;', '');
   code.readOnly = true;

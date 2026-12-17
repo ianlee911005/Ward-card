@@ -1,7 +1,9 @@
 // ==UserScript==
 // @name         查房小幫手 (HIS 唯讀擷取)
 // @namespace    his-ward-helper
-// @version      0.9.3
+// @version      0.9.6
+// @updateURL    https://raw.githubusercontent.com/ianlee911005/Ward-card/main/his-ward-helper.user.js
+// @downloadURL  https://raw.githubusercontent.com/ianlee911005/Ward-card/main/his-ward-helper.user.js
 // @description  唯讀擷取病人資料（TPR、檢驗、NIS I/O、護理紀錄24h等），本機去識別化後整理成給 Claude 的資料包
 // @match        https://web9.vghtpe.gov.tw/emr/qemr/*
 // @match        https://rkeprd.vghtpe.gov.tw/*
@@ -4016,9 +4018,9 @@ const CLOUD_ITER = 200000;
 const cEnc = (s) => new TextEncoder().encode(s);
 const cHex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join('');
 
-/* 由「你自己輸入的密語」衍生：AES-GCM（加密）、HMAC（把床號變成看不出來的列代號）、通關碼 tok（窗口的門鎖，單向推得出，反推不回密語） */
+/* 由「你自己輸入的密碼」衍生：AES-GCM（加密）、HMAC（把床號變成看不出來的列代號）、通關碼 tok（窗口的門鎖，單向推得出，反推不回密碼） */
 async function cloudKeys(pass) {
-  if (!pass || String(pass).length < 12) throw new Error('密語太短');
+  if (!pass || String(pass).length < 12) throw new Error('密碼太短');
   const base = await crypto.subtle.importKey('raw', cEnc(String(pass)), 'PBKDF2', false, ['deriveBits']);
   const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: cEnc(CLOUD_SALT), iterations: CLOUD_ITER }, base, 768));
   const aes = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
@@ -4049,7 +4051,7 @@ async function cloudOpen(keys, row) {
   return card;
 }
 
-/* 手機設定字串（用 QR 帶網址和通關碼；密語不放在裡面，要在手機上自己輸入）：HWCFG2.<base64url(JSON{u,t})> */
+/* 手機設定字串（用 QR 帶網址和通關碼；密碼不放在裡面，要在手機上自己輸入）：HWCFG2.<base64url(JSON{u,t})> */
 function cloudCfgEncode(c) { return 'HWCFG2.' + bytesToB64url(cEnc(JSON.stringify({ u: c.u, t: c.t }))); }
 function cloudCfgDecode(s) {
   const m = /^HWCFG2\.([A-Za-z0-9_-]+)$/.exec(String(s || '').trim());
@@ -4085,6 +4087,62 @@ async function cloudDel(cfg, keys, alias, send) {
 async function cloudClear(cfg, send) {
   const r = await send({ t: cfg.t, op: 'clear' });
   if (!r || !r.ok) throw new Error('清除失敗：' + ((r && r.err) || '無回應'));
+}
+
+
+/* ===== 電話簿：只輸入密碼，就能查回自己的 Google Sheet 窗口網址 =====
+   電話簿是另一個 Apps Script＋Sheet，只放兩樣東西：「密碼推出的代號」和「用密碼加密後的網址」。看不到網址、也不能列出全部。
+   代號與加密金鑰各用一次 PBKDF2（不同 salt），所以知道代號也推不出金鑰。 */
+const DIR_URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbwVBCu1fhfw3La8dFw1X8sfXa9NWdmd7tS2rqSOZfHHf4g0rATKMFUZPhFbaxv1_fEp-A/exec'; // 電話簿的 /exec 網址（已填好，使用者不用再貼）
+const DIR_SALT_ID = 'hwh-dir-id-v1';
+const DIR_SALT_KEY = 'hwh-dir-key-v1';
+async function dirKeys(pass) {
+  if (!pass || String(pass).length < 12) throw new Error('密碼太短');
+  const base = await crypto.subtle.importKey('raw', cEnc(String(pass)), 'PBKDF2', false, ['deriveBits']);
+  const idBits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: cEnc(DIR_SALT_ID), iterations: CLOUD_ITER }, base, 128));
+  const keyBits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: cEnc(DIR_SALT_KEY), iterations: CLOUD_ITER }, base, 256));
+  return { id: 'd' + cHex(idBits), aes: await crypto.subtle.importKey('raw', keyBits, 'AES-GCM', false, ['encrypt', 'decrypt']) };
+}
+async function dirSeal(keys, u) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: cEnc(keys.id) }, keys.aes, cEnc(JSON.stringify({ u }))));
+  const out = new Uint8Array(12 + ct.length);
+  out.set(iv); out.set(ct, 12);
+  return bytesToB64url(out);
+}
+async function dirOpen(keys, ct) {
+  const u8 = b64urlToBytes(String(ct || ''));
+  if (u8.length < 29) throw new Error('電話簿內容不完整');
+  const pt = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8.slice(0, 12), additionalData: cEnc(keys.id) }, keys.aes, u8.slice(12)));
+  const o = JSON.parse(new TextDecoder().decode(pt));
+  if (!o || !/^https:\/\/script\.google\.com\/(a\/macros\/[^/]+\/|macros\/)s\/[\w-]+\/exec$/.test(String(o.u || ''))) throw new Error('電話簿內容格式不符');
+  return { u: o.u };
+}
+/* send(payload) → Promise<回應>（同上：腳本用 GM_xmlhttpRequest，手機頁用 fetch） */
+async function dirRegister(send, pass, u) {
+  const keys = await dirKeys(pass);
+  const r = await send({ op: 'reg', id: keys.id, ct: await dirSeal(keys, u) });
+  if (!r || !r.ok) throw new Error('儲存失敗：' + ((r && r.err) || '無回應'));
+  return keys.id;
+}
+async function dirLookup(send, pass) {
+  const keys = await dirKeys(pass);
+  const r = await send({ op: 'get', id: keys.id });
+  if (!r || !r.ok) throw new Error(r && r.err === 'not-found' ? '找不到這組密碼的帳號（密碼打錯，或還沒在電腦上按過「儲存」）' : '查詢失敗：' + ((r && r.err) || '無回應'));
+  try { return await dirOpen(keys, r.ct); } catch (e) { throw new Error('找到了但解不開（密碼不符）'); }
+}
+async function dirRemove(send, pass) {
+  const keys = await dirKeys(pass);
+  const r = await send({ op: 'del', id: keys.id });
+  if (!r || !r.ok) throw new Error('刪除失敗：' + ((r && r.err) || '無回應'));
+}
+/* 自己設定的密碼：至少 12 字，擋掉明顯太弱的（全數字、不同的字太少）。回傳問題說明，沒問題回傳空字串 */
+function passIssue(v) {
+  v = String(v || '');
+  if (v.length < 12) return '密碼至少 12 字（建議用 3～4 個詞組成的句子，不要用生日或電話）';
+  if (/^\d+$/.test(v)) return '密碼不能只有數字';
+  if (new Set(Array.from(v)).size < 6) return '密碼太單調（不同的字太少）';
+  return '';
 }
 
 
@@ -4486,6 +4544,10 @@ function gmRequest(opts) {
 }
 const gmSend = (cfg) => (payload) => gmRequest({ method: 'POST', url: cfg.u, data: JSON.stringify(payload), headers: { 'Content-Type': 'text/plain;charset=utf-8' } });
 
+/* 電話簿（只輸入密碼就帶回窗口網址）。網址在程式碼裡填好就不用再貼 */
+const dirUrl = () => String(GM_getValue('hwh:dirurl', '') || DIR_URL_DEFAULT || '').trim();
+const dirSend = () => { const u = dirUrl(); if (!/^https:\/\/script\.google\.com\//.test(u)) throw new Error('還沒設定電話簿網址'); return (payload) => gmRequest({ method: 'POST', url: u, data: JSON.stringify(payload), headers: { 'Content-Type': 'text/plain;charset=utf-8' } }); };
+
 async function cloudUpload(alias) {
   const c = cloudCfg();
   if (!cloudReady()) throw new Error('尚未設定雲端傳送');
@@ -4501,29 +4563,29 @@ function showCloudOverlay(alias) {
   const say = (t, bad) => { stat.textContent = t; stat.style.color = bad ? 'var(--hi)' : 'var(--tx)'; };
   const sec = (t) => mk('div', 'margin:12px 0 4px;font-weight:600;', t);
 
-  const intro = mk('div', 'font-size:12px;color:var(--tx2);', '卡片在這台電腦先用你的密語加密，再放進你自己的 Google Sheet；Sheet 上只有看不懂的密文。手機輸入同一組密語才解得開。過期（預設 12 小時）自動刪除。QR 傳輸不受影響。');
+  const intro = mk('div', 'font-size:12px;color:var(--tx2);', '卡片在這台電腦先用你的密碼加密，再放進你自己的 Google Sheet；Sheet 上只有看不懂的密文。手機輸入同一組密碼才解得開。過期（預設 12 小時）自動刪除。QR 傳輸不受影響。');
 
-  // 1. 密語（通關碼由密語自動推出）
+  // 1. 密碼（通關碼由密碼自動推出）
   const keyLine = mk('div', 'font-size:12px;margin-top:4px;');
   const pw = mk('input', '', '');
-  pw.type = 'password'; pw.autocomplete = 'off'; pw.placeholder = '自己想一組密語（至少 12 字，建議 3～4 個詞）';
+  pw.type = 'password'; pw.autocomplete = 'off'; pw.placeholder = '自己想一組密碼（至少 12 字，建議 3～4 個詞）';
   pw.value = cloudCfg().p;
   const code = mk('textarea', 'height:110px;font:11px/1.3 monospace;', '');
   code.readOnly = true;
   const refreshKey = () => {
     const c = cloudCfg();
-    keyLine.textContent = c.t && c.p ? '密語：已設定（只存在這台電腦的 Tampermonkey 與你的手機；忘記無法找回）' : '密語：尚未設定';
+    keyLine.textContent = c.t && c.p ? '密碼：已設定（只存在這台電腦的 Tampermonkey 與你的手機；忘記無法找回）' : '密碼：尚未設定';
     code.value = c.t ? APPS_SCRIPT_SRC.replace('__TOKEN__', c.t) : '（先完成步驟 1）';
   };
   const showPw = btn('顯示', () => { pw.type = pw.type === 'password' ? 'text' : 'password'; });
-  const gen = btn('設定密語', async () => {
+  const gen = btn('設定密碼', async () => {
     const v = pw.value;
-    if (v.length < 12) { say('密語至少 12 字（建議用 3～4 個詞組成的句子，不要用生日或電話）', true); return; }
+    const issue = passIssue(v); if (issue) { say(issue, true); return; }
     const c0 = cloudCfg();
-    if (c0.p && c0.p !== v && !confirm('更換密語後：舊的 Apps Script 要重新貼、手機要重掃重輸入，雲端舊卡片也解不開。確定？')) { pw.value = c0.p; return; }
-    try { say('計算中…'); const k = await cloudKeys(v); cloudSet({ p: v, t: k.tok }); refreshKey(); qrWrap.hidden = true; say('密語已設定。通關碼已由密語自動算好，請做步驟 2。'); } catch (e) { say(e.message, true); }
+    if (c0.p && c0.p !== v && !confirm('更換密碼後：舊的 Apps Script 要重新貼、手機要重掃重輸入，雲端舊卡片也解不開（電話簿裡舊密碼的紀錄要的話請先按「註銷帳號」）。確定？')) { pw.value = c0.p; return; }
+    try { say('計算中…'); const k = await cloudKeys(v); cloudSet({ p: v, t: k.tok }); refreshKey(); qrWrap.hidden = true; say('密碼已設定。通關碼已由密碼自動算好，請做步驟 2。'); } catch (e) { say(e.message, true); }
   });
-  const copy = btn('複製 Apps Script 程式', () => { if (!cloudCfg().t) { say('請先設定密語（步驟 1）', true); return; } GM_setClipboard(code.value); say('已複製。到 Google Sheet →「擴充功能 → Apps Script」，整段貼上取代原本內容，存檔後「部署 → 新增部署 → 網頁應用程式」：執行身分「我」、存取權「所有人」，複製 /exec 網址。'); });
+  const copy = btn('複製 Apps Script 程式', () => { if (!cloudCfg().t) { say('請先設定密碼（步驟 1）', true); return; } GM_setClipboard(code.value); say('已複製。到 Google Sheet →「擴充功能 → Apps Script」，整段貼上取代原本內容，存檔後「部署 → 新增部署 → 網頁應用程式」：執行身分「我」、存取權「所有人」，複製 /exec 網址。'); });
 
   // 2. 網址
   const url = mk('input', '', '');
@@ -4539,16 +4601,16 @@ function showCloudOverlay(alias) {
   const qrWrap = mk('div', 'margin-top:6px;');
   qrWrap.hidden = true;
   const cv = mk('canvas'); cv.width = 520; cv.height = 520;
-  qrWrap.append(cv, mk('div', 'font-size:12px;color:var(--tx2);', '這個 QR 只含網址與通關碼，不含密語（密語要在手機上自己輸入）。60 秒後自動隱藏。'));
+  qrWrap.append(cv, mk('div', 'font-size:12px;color:var(--tx2);', '這個 QR 只含網址與通關碼，不含密碼（密碼要在手機上自己輸入）。60 秒後自動隱藏。'));
   let qrTimer = null;
   const showCfg = btn('顯示手機設定 QR', () => {
     const c = cloudCfg();
-    if (!cloudReady()) { say('請先完成步驟 1、3（密語與網址）', true); return; }
+    if (!cloudReady()) { say('請先完成步驟 1、3（密碼與網址）', true); return; }
     if (!gsUrlOk(c.u)) { say('網址格式不太對，請先確認', true); return; }
     drawQr(cv, cloudCfgEncode(c));
     qrWrap.hidden = false;
     clearTimeout(qrTimer); qrTimer = setTimeout(() => { qrWrap.hidden = true; }, 60000);
-    say('手機：開查房卡 →「掃描」→ 對準這個 QR，然後在手機上輸入同一組密語。成功後會出現「同步」鈕。');
+    say('手機：開查房卡 →「掃描」→ 對準這個 QR，然後在手機上輸入同一組密碼。成功後會出現「同步」鈕。');
   });
 
   // 4. 上傳
@@ -4565,15 +4627,47 @@ function showCloudOverlay(alias) {
     try { await cloudClear(cloudCfg(), gmSend(cloudCfg())); say('雲端已清空。'); } catch (e) { say(e.message, true); }
   });
 
+  // ---- 電話簿：新電腦只輸入密碼；設定完成後按「儲存」 ----
+  const dirIn = mk('input', 'width:100%;', '');
+  dirIn.placeholder = '電話簿網址（只需貼一次）https://script.google.com/macros/s/…/exec';
+  dirIn.value = GM_getValue('hwh:dirurl', '');
+  dirIn.onchange = () => GM_setValue('hwh:dirurl', dirIn.value.trim());
+  const dirRow = mk('div'); dirRow.append(dirIn); dirRow.hidden = !!DIR_URL_DEFAULT;
+  const pw0 = mk('input', '', '');
+  pw0.type = 'password'; pw0.autocomplete = 'off'; pw0.placeholder = '輸入你的密碼';
+  const fetchCfg = btn('用密碼帶入', async () => {
+    try {
+      if (!dirRow.hidden) GM_setValue('hwh:dirurl', dirIn.value.trim());
+      say('查詢中…（約 1 秒的運算）');
+      const r = await dirLookup(dirSend(), pw0.value);
+      const k = await cloudKeys(pw0.value);
+      cloudSet({ u: r.u, p: pw0.value, t: k.tok });
+      pw.value = pw0.value; url.value = r.u; refreshKey(); refreshDir();
+      say('已帶入！窗口網址與密碼都設好了，可以直接上傳（步驟 5）。');
+    } catch (e) { say(e.message, true); }
+  });
+  const dirStat = mk('div', 'font-size:12px;margin-top:4px;');
+  const refreshDir = () => { dirStat.textContent = dirUrl() ? '按「儲存」後，換新電腦／手機只要輸入密碼就能帶入。' : '還沒設定電話簿網址（見上方欄位）。'; };
+  const reg = btn('儲存', async () => {
+    const c = cloudCfg();
+    if (!c.p || !gsUrlOk(c.u)) { say('請先完成密碼（步驟 1）與網址（步驟 3）', true); return; }
+    try { if (!dirRow.hidden) GM_setValue('hwh:dirurl', dirIn.value.trim()); say('儲存中…'); await dirRegister(dirSend(), c.p, c.u.trim()); say('已儲存。之後在新電腦或手機，只要輸入這組密碼就會帶回網址。'); refreshDir(); } catch (e) { say(e.message, true); }
+  });
+  const unreg = btn('註銷帳號', async () => {
+    const c = cloudCfg();
+    if (!c.p) { say('這台電腦還沒設定密碼，沒有帳號可註銷', true); return; }
+    if (!confirm('註銷帳號：從電話簿刪除這組密碼的紀錄。之後新電腦／手機就不能只靠密碼帶入。你的 Google Sheet 和已經設好的裝置不受影響。確定？')) return;
+    try { await dirRemove(dirSend(), c.p); say('帳號已註銷（電話簿裡的紀錄已刪除）。'); } catch (e) { say(e.message, true); }
+  });
   const row = (...k) => { const d = mk('div'); d.append(...k); return d; };
-  ov.body.append(intro, sec('1　設定你的密語'), pw, row(showPw, gen), keyLine,
+  ov.body.append(intro, sec('0　新電腦：已經有帳號了？只輸入密碼'), dirRow, pw0, row(fetchCfg), dirStat, sec('1　設定你的密碼'), pw, row(showPw, gen), keyLine,
     sec('2　複製 Apps Script 程式，貼到 Google Sheet 並部署'), row(copy), code,
-    sec('3　貼上部署後的 /exec 網址'), url, row(check),
-    sec('4　手機掃一次設定 QR，再輸入同一組密語'), row(showCfg), qrWrap,
+    sec('3　貼上部署後的 /exec 網址'), url, row(check, reg, unreg),
+    sec('4　手機掃一次設定 QR，再輸入同一組密碼'), row(showCfg), qrWrap,
     sec('5　上傳這位病人'), row(mk('span', 'font-size:12px;', '存活 '), ttl, up, clr), stat);
   const prevClose = ov.onClose;
   ov.onClose = () => { clearTimeout(qrTimer); if (prevClose) prevClose(); };
-  refreshKey();
+  refreshKey(); refreshDir();
   return ov;
 }
 

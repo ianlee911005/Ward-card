@@ -67,7 +67,7 @@ textarea{width:100%;font:inherit;padding:8px;border-radius:10px;border:1px solid
 #pick{flex:1;min-width:0;font-weight:600}.top{flex-direction:column;align-items:stretch;gap:6px}.top .r1{display:flex;gap:8px;align-items:center}
 .priv{font-size:11px;color:var(--tx2);margin-top:20px}
 </style></head><body>
-<div class="top"><div class="r1"><h1>查房卡</h1><button id="btnscan">掃描</button><button id="btnsync" hidden>同步</button><select id="ttl" aria-label="自動清除時間"><option value="6">6 小時</option><option value="12">12 小時</option><option value="24">24 小時</option><option value="72">72 小時</option></select><button id="btncloud" class="cloudbtn" aria-label="雲端設定" title="雲端設定"><svg viewBox="0 0 48 32" width="34" height="23" aria-hidden="true"><path d="M13 29a9.5 9.5 0 0 1-1.5-18.9A12 12 0 0 1 34 8.5 9 9 0 0 1 38 9.2a9.4 9.4 0 0 1-1 19.8z" fill="var(--cl,#cfe6ff)" stroke="var(--cs,#6aa9ee)" stroke-width="1.4"/><circle cx="19" cy="19" r="1.7" fill="#3b4a63"/><circle cx="29" cy="19" r="1.7" fill="#3b4a63"/><circle cx="15.5" cy="22" r="2.2" fill="#ff9fb4" opacity=".75"/><circle cx="32.5" cy="22" r="2.2" fill="#ff9fb4" opacity=".75"/><path d="M21.5 22.2q2.5 2.6 5 0" fill="none" stroke="#3b4a63" stroke-width="1.5" stroke-linecap="round"/></svg></button><button id="btnpdf" class="ibtn" aria-label="匯出 PDF" title="匯出 PDF" hidden><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M6 2.5h8l5 5V20a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V4a1.5 1.5 0 0 1 1-1.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 2.5v5h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><text x="12" y="17" font-size="6.4" font-weight="700" text-anchor="middle" fill="currentColor" font-family="-apple-system,Helvetica,Arial,sans-serif">PDF</text></svg></button></div><select id="pick" aria-label="切換病人" hidden></select></div>
+<div class="top"><div class="r1"><h1>查房卡</h1><button id="btnscan">掃描</button><button id="btnsync" hidden>同步</button><button id="btncloud" class="cloudbtn" aria-label="雲端設定" title="雲端設定"><svg viewBox="0 0 48 32" width="34" height="23" aria-hidden="true"><path d="M13 29a9.5 9.5 0 0 1-1.5-18.9A12 12 0 0 1 34 8.5 9 9 0 0 1 38 9.2a9.4 9.4 0 0 1-1 19.8z" fill="var(--cl,#cfe6ff)" stroke="var(--cs,#6aa9ee)" stroke-width="1.4"/><circle cx="19" cy="19" r="1.7" fill="#3b4a63"/><circle cx="29" cy="19" r="1.7" fill="#3b4a63"/><circle cx="15.5" cy="22" r="2.2" fill="#ff9fb4" opacity=".75"/><circle cx="32.5" cy="22" r="2.2" fill="#ff9fb4" opacity=".75"/><path d="M21.5 22.2q2.5 2.6 5 0" fill="none" stroke="#3b4a63" stroke-width="1.5" stroke-linecap="round"/></svg></button><button id="btnpdf" class="ibtn" aria-label="匯出 PDF" title="匯出 PDF" hidden><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M6 2.5h8l5 5V20a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V4a1.5 1.5 0 0 1 1-1.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 2.5v5h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><text x="12" y="17" font-size="6.4" font-weight="700" text-anchor="middle" fill="currentColor" font-family="-apple-system,Helvetica,Arial,sans-serif">PDF</text></svg></button></div><select id="pick" aria-label="切換病人" hidden></select></div>
 <div id="cloudpanel" hidden>
 <div class="cp"><b>雲端同步設定</b><button id="cpx" class="x" aria-label="關閉">✕</button></div>
 <div id="cpstat" class="sub" style="margin:4px 0"></div>
@@ -78,7 +78,7 @@ textarea{width:100%;font:inherit;padding:8px;border-radius:10px;border:1px solid
 </div>
 <div id="list"></div>
 <div id="card" hidden></div>
-<div class="priv">電腦端（Tampermonkey 腳本）：<a href="his-ward-helper.user.js">在電腦的 Chrome 點這裡安裝／更新</a><br>此頁面本身不含任何病人資料；平常不連網。只有你設定了雲端同步，才會連到你自己的 Google 試算表窗口下載加密卡片（密碼只存在這支手機）。卡片只存在這支裝置的瀏覽器裡，到期自動清除；手寫（平板）與打字筆記（手機）依床號累積，最後一次書寫後留 7 天（可在筆記裡刪除）；匯出 PDF 在這支裝置上產生，不會上傳。 <button id="clearall" class="danger" style="padding:4px 8px;font-size:12px">全部清除</button></div>
+<div class="priv">電腦端（Tampermonkey 腳本）：<a href="his-ward-helper.user.js">在電腦的 Chrome 點這裡安裝／更新</a><br>此頁面本身不含任何病人資料；平常不連網。只有你設定了雲端同步，才會連到你自己的 Google 試算表窗口下載加密卡片（密碼只存在這支手機）。卡片只存在這支裝置的瀏覽器裡，到期自動清除；卡片、手寫（平板）與打字筆記（手機）都不會自動清除，要自己按「刪除這位病人」；匯出 PDF 在這支裝置上產生，不會上傳。<button id="clearall" class="danger" style="padding:4px 8px;font-size:12px">全部清除</button></div>
 <div id="scan" hidden><video id="video" playsinline muted autoplay></video><div class="bar"><div id="bar"></div></div><div class="ctl"><div id="prog"></div><button id="stop" style="margin-top:8px">取消</button></div></div>
 <button id="inkfab" class="fab" aria-label="筆記" title="筆記" hidden>✎</button>
 <div id="inkdock" hidden>
@@ -10566,6 +10566,7 @@ function renderCardHTML(card) {
 
 const CLOUD_SALT = 'hwh-cloud-v1';
 const CLOUD_ITER = 200000;
+const CLOUD_KEEP_H = 8760; // 上傳時告訴雲端「留一年」＝實質上不自動刪（舊版 Apps Script 最多只認 72 小時，仍然相容）
 const cEnc = (s) => new TextEncoder().encode(s);
 const cHex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join('');
 
@@ -10718,9 +10719,8 @@ function passIssue(v) {
 
 /* ===== 手機檢視頁：掃 QR 收卡片、本機儲存、加筆記（此檔不含任何病人資料） ===== */
 const LS = 'hwv:v1';
-const TTL_OPTS = [6, 12, 24, 72];
 const $ = (s) => document.querySelector(s);
-let state = { ttl: 12, cards: {}, cur: null }; // cards[alias] = { card, ink:{pages,strokes}, upd }；gone[alias]＝手機上刪除的時間
+let state = { cards: {}, cur: null }; // cards[alias] = { card, ink:{pages,strokes}, upd }；gone[alias]＝手機上刪除的時間
 let curAlias = null;
 let scanning = false;
 let stream = null;
@@ -10738,13 +10738,12 @@ function save() { state.cur = curAlias; try { localStorage.setItem(LS, JSON.stri
 function purge() {
   const now = Date.now();
   let ch = false;
-  for (const [k, v] of Object.entries(state.cards)) if (now - v.upd > state.ttl * 3600000) { delete state.cards[k]; ch = true; }
-  for (const [k, d] of Object.entries(state.ink || {})) if (now - (d.ts || 0) > INK_KEEP) { delete state.ink[k]; ch = true; } // 筆跡：最後一次書寫後保留 7 天（卡片過期不影響）
-  for (const [k, d] of Object.entries(state.notes || {})) if (now - (d.ts || 0) > INK_KEEP) { delete state.notes[k]; ch = true; } // 打字筆記：同樣最後一次輸入後留 7 天
+  // 不再自動清除：卡片、手寫、打字筆記都留到使用者按「刪除這位病人」；只清掉已經沒有對應病人的孤兒筆跡／筆記
+  for (const k of Object.keys(state.ink || {})) if (!state.cards[k]) { delete state.ink[k]; ch = true; }
+  for (const k of Object.keys(state.notes || {})) if (!state.cards[k]) { delete state.notes[k]; ch = true; }
   if (ch) { save(); if (curAlias && !state.cards[curAlias]) { curAlias = null; } }
   return ch;
 }
-const left = (v) => { const m = Math.max(0, Math.round((v.upd + state.ttl * 3600000 - Date.now()) / 60000)); return m >= 60 ? `${Math.floor(m / 60)} 小時 ${m % 60} 分` : `${m} 分`; };
 function toast(t) { const el = $('#toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => { el.style.opacity = 0; }, 2200); }
 
 /* ---------- 畫面 ---------- */
@@ -10753,7 +10752,7 @@ function render() {
   const list = Object.entries(state.cards).sort((a, b) => b[1].upd - a[1].upd);
   const pick = $('#pick');
   if (list.length) {
-    const html = list.map(([a, v]) => `<option value="${cEsc(a)}"${a === curAlias ? ' selected' : ''}>${cEsc(a)} · ${cEsc(fmtMin(v.card.ts))} 資料 · 剩 ${cEsc(left(v))}</option>`).join('');
+    const html = list.map(([a, v]) => `<option value="${cEsc(a)}"${a === curAlias ? ' selected' : ''}>${cEsc(a)} · ${cEsc(fmtMin(v.card.ts))} 資料</option>`).join('');
     if (pick.dataset.h !== html) { pick.innerHTML = html; pick.dataset.h = html; }
     pick.value = curAlias || '';
     pick.hidden = false;
@@ -10770,22 +10769,20 @@ function render() {
   } else { box.innerHTML = ''; box.hidden = true; }
   $('#btnpdf').hidden = !(curAlias && state.cards[curAlias]);
   inkSync();
-  $('#ttl').value = String(state.ttl);
 }
 function delHTML() {
   return `<div class="hwc"><div class="acts"><button id="ndel" class="danger">刪除這位病人${cloud && cloud.p ? '（含雲端）' : ''}</button></div>
-    <div class="sub">自動清除：最後一次掃描或同步後 ${state.ttl} 小時。手寫／打字筆記依床號累積存在這支裝置（最後一次書寫後留 7 天），不會上傳。</div></div>`;
+    <div class="sub">不會自動清除：卡片、手寫與打字筆記都會一直留著，直到你按上面的「刪除這位病人」（筆記只存在這支裝置，不會上傳）。<b>同一床換了新病人時，請先刪除舊病人</b>，避免舊筆記跟到新病人。</div></div>`;
 }
 
 /* ---------- 手寫板（Apple Pencil／手指／滑鼠）：筆跡存成向量，只存在這支裝置 ----------
    筆跡依「床號」累積（和卡片分開存）：同一床隔天又更新資料，筆記接著寫；每天第一次寫會自動加一條日期分隔線。
-   紙是一張可往下延伸的長紙：寫到快到底會自動加長；手指上下滑就是捲動。最後一次書寫後保留 7 天。 */
+   紙是一張可往下延伸的長紙：寫到快到底會自動加長；手指上下滑就是捲動。不會自動清除，刪除病人時一併刪除。 */
 const INK_COL = ['#161616', '#d6342c', '#1d5fd0'];
 const INK_W = [0.0016, 0.0034, 0.0072]; // 筆寬（相對於紙寬）
 const INK_H0 = 13000; // 初始紙高（紙寬的 1.3 倍；座標單位＝紙寬的萬分之一）
 const INK_GROW = 6000; // 寫到底時一次加長多少
 const INK_TAIL = 1800; // 離底部多近就加長
-const INK_KEEP = 7 * 86400000;
 const INK_SNAP = [0.3, 0.42, 0.55, 0.7, 0.85]; // 抽屜大小吸附點（占螢幕寬／高的比例）
 const ink = { tool: 'pen', color: 0, wi: 1, drawing: false, cur: null, cv: null, ctx: null, W: 0, shown: null };
 const inkCanvas = () => { ink.cv = $('#inkc'); ink.ctx = ink.cv ? ink.cv.getContext('2d') : null; };
@@ -11116,6 +11113,7 @@ function addCard(card) {
   const old = state.cards[card.a];
   state.cards[card.a] = { card, upd: Date.now() };
   if (state.gone) delete state.gone[card.a]; // 重新掃到就是要這位病人
+  if (state.pend) delete state.pend[card.a];
   curAlias = card.a;
   save(); render();
   toast(`已收到 ${card.a}${old ? '（更新，筆記保留）' : ''}`);
@@ -11190,6 +11188,7 @@ async function syncNow(manual) {
   const b = $('#btnsync'); b.textContent = '同步中…'; b.disabled = true;
   try {
     const keys = await (cloudKeysP || (cloudKeysP = cloudKeys(cloud.p)));
+    for (const a of Object.keys(state.pend || {})) { if (delBusy.has(a)) continue; try { await cloudDel(cloud, keys, a, viewSend); delete state.pend[a]; save(); } catch (e) { break; } } // 先補刪之前沒刪成功的雲端卡片
     const r = await cloudPull(cloud, keys, viewSend);
     let got = 0; let newest = null;
     for (const c of r.cards) {
@@ -11198,13 +11197,14 @@ async function syncNow(manual) {
       if (state.gone && state.gone[c.a] && c.ts <= state.gone[c.a]) continue; // 手機上刪過、雲端還沒刪掉的舊卡片
       state.cards[c.a] = { card: c, upd: Date.now() };
       if (state.gone) delete state.gone[c.a];
+      if (state.pend) delete state.pend[c.a]; // 雲端有更新的卡片（同床新病人）：不要再把它刪掉
       got++; if (!newest || c.ts > newest.ts) newest = c;
     }
     if (got) { if (!curAlias || (manual && newest)) curAlias = newest.a; save(); render(); }
     lastSync = Date.now(); renderCloudUi();
     if (r.bad) toast(`有 ${r.bad} 筆解不開（密碼不符？請重掃設定 QR）`);
     else if (got) toast(`已同步 ${got} 位`);
-    else if (manual) toast(r.total ? '沒有比手機上更新的資料' : '雲端沒有卡片（可能已過期）');
+    else if (manual) toast(r.total ? '沒有比手機上更新的資料' : '雲端沒有卡片');
   } catch (e) {
     cloudKeysP = null;
     if (manual) toast('同步失敗：' + (e && e.message ? e.message : '網路或網址有問題'));
@@ -11237,22 +11237,26 @@ document.addEventListener('click', (e) => {
   if (t.id === 'ndel') { if (confirm(`刪除 ${curAlias} 的卡片和手寫${cloud && cloud.p ? '（雲端那份也一併刪除）' : ''}？`)) dropPatients([curAlias]); return; }
 });
 /* 刪除病人：手機本機刪掉，並請雲端窗口把加密的那一列也刪掉；雲端沒刪成時留下記號，之後同步不會把它再抓回來 */
+const delBusy = new Set(); // 正在刪雲端的床號（同步時不要重複補刪）
 async function dropPatients(list) {
   const gone = state.gone || (state.gone = {});
   const now = Date.now();
-  for (const k of Object.keys(gone)) if (now - gone[k] > 4 * 86400000) delete gone[k];
-  for (const a of list) { delete state.cards[a]; if (state.ink) delete state.ink[a]; if (state.notes) delete state.notes[a]; gone[a] = now; }
+  const pend = state.pend || (state.pend = {}); // 手機上已刪、但雲端還沒刪成功的床號：下次同步會再試
+  for (const k of Object.keys(gone)) if (now - gone[k] > 4 * 86400000 && !pend[k]) delete gone[k];
+  for (const a of list) { delete state.cards[a]; if (state.ink) delete state.ink[a]; if (state.notes) delete state.notes[a]; gone[a] = now; if (cloud && cloud.p) pend[a] = now; }
   if (list.includes(curAlias)) curAlias = null;
   save(); render();
   if (!(cloud && cloud.p)) { toast('已刪除'); return; }
+  list.forEach((a) => delBusy.add(a));
   try {
     const keys = await (cloudKeysP || (cloudKeysP = cloudKeys(cloud.p)));
-    for (const a of list) await cloudDel(cloud, keys, a, viewSend);
+    for (const a of list) { await cloudDel(cloud, keys, a, viewSend); delete pend[a]; save(); }
     toast('已刪除（含雲端）');
-  } catch (err) { cloudKeysP = null; toast('已從手機刪除；雲端沒刪成（網路？），不會再被抓回來，雲端那份到期後自動清除'); }
+  } catch (err) { cloudKeysP = null; toast('已從手機刪除；雲端沒刪成（網路？），不會再被抓回來，下次同步會再試著刪雲端那份'); }
+  finally { list.forEach((a) => delBusy.delete(a)); }
 }
 /* ---------- 打字筆記（窄螢幕＝手機：沒辦法用筆寫，改用手機鍵盤打字，像 Word 一樣） ----------
-   依床號累積（和卡片分開存）；最後一次輸入後保留 7 天；刪除病人時一併刪除；只存在這支裝置。 */
+   依床號累積（和卡片分開存）；不會自動清除；刪除病人時一併刪除；只存在這支裝置。 */
 const NOTE_MAX = 60000;
 const isPhone = () => window.matchMedia('(max-width: 700px)').matches;
 const WD = '日一二三四五六';
@@ -11349,7 +11353,7 @@ function noteOpen() {
   noteFit(); noteBarState();
   if (!n || noteEmpty(n.html)) noteCaretEnd();
   ed.scrollTop = ed.scrollHeight;
-  $('#nfoot').textContent = '自動儲存（只存在這支裝置，最後一次輸入後留 7 天）';
+  $('#nfoot').textContent = '自動儲存（只存在這支裝置；刪除病人時一併刪除）';
   inkSync();
 }
 function noteClose() {
@@ -11614,7 +11618,6 @@ $('#pwin').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preve
 $('#cloudoff').onclick = () => { if (confirm('取消雲端同步？（這支手機上已有的卡片與筆記不受影響）')) { cloud = null; cloudKeysP = null; try { localStorage.removeItem(LSC); } catch (e) { /* 略 */ } renderCloudUi(); toast('已取消雲端同步'); } };
 $('#clearall').onclick = () => { if (confirm('清除這支手機上所有病人卡片和手寫' + (cloud && cloud.p ? '（雲端的也一併刪除）' : '') + '？')) dropPatients(Object.keys(state.cards)); };
 $('#pick').onchange = (e) => { curAlias = e.target.value; save(); render(); scrollTo(0, 0); };
-$('#ttl').onchange = (e) => { state.ttl = +e.target.value; save(); render(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { stopScan(); } else { render(); if (cloud && cloud.p && Date.now() - lastSync > 20000) syncNow(false); } });
 window.addEventListener('pagehide', stopScan);
 setInterval(() => { if (!scanning && !ink.drawing && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) render(); }, 60000);

@@ -11086,20 +11086,21 @@ function inkMove(e) {
 }
 function inkUp(e) {
   if (!ink.drawing) return;
-  ink.drawing = false;
+  ink.drawing = false; ink.lastUp = Date.now();
   const s = ink.cur; ink.cur = null;
   if (s) { if (s.pts.length === 1) inkDrawStroke(ink.ctx, s); else inkRedrawStroke(s); } // 單點畫成小圓點；其他把這一畫乾淨重畫
   if (ink.changed) { ink.wrote = true; inkOf(curAlias).ts = Date.now(); inkSaveSoon(); } // 寫的時候不立刻存檔（整份資料轉成文字很慢，會拖慢下一筆），停筆 0.7 秒再存
 }
 let inkSaveT = 0; let inkSaveAlias = null;
-function inkSaveSoon() { inkSaveAlias = curAlias; clearTimeout(inkSaveT); inkSaveT = setTimeout(inkFlush, 700); }
-function inkFlush() {
+function inkSaveSoon() { inkSaveAlias = curAlias; clearTimeout(inkSaveT); inkSaveT = setTimeout(() => inkFlush(false), 1500); }
+function inkFlush(force) { // 存檔要把整份資料轉成文字（卡片＋全部手寫），會卡住畫面；所以只在「停筆夠久」時做，寫字當中絕不做
   if (!inkSaveT) return;
   clearTimeout(inkSaveT); inkSaveT = 0;
+  if (force !== true && (ink.drawing || Date.now() - (ink.lastUp || 0) < 1200)) { inkSaveT = setTimeout(() => inkFlush(false), 800); return; }
   const v = state.cards[inkSaveAlias]; if (v) { v.upd = Date.now(); save(); memoSoon(); }
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) inkFlush(); });
-window.addEventListener('pagehide', inkFlush);
+document.addEventListener('visibilitychange', () => { if (document.hidden) inkFlush(true); });
+window.addEventListener('pagehide', () => inkFlush(true));
 /* 刪除：某一天／全部（分隔線把紙分成每天一段） */
 function inkMarks(d) { // 「每天」的分界：文字層的日期行（新）＋舊版手寫板留下的分隔線
   const out = d.marks.map((m, k) => ({ y: m.y, l: m.l, src: 'mk', k }));
@@ -11435,7 +11436,7 @@ let memoT = 0;
 function memoSoon() { // 筆記有改動：幾秒後自動同步（沒設定雲端就不做）
   if (!(cloud && cloud.p)) return;
   clearTimeout(memoT);
-  memoT = setTimeout(() => { if (syncing) memoSoon(); else syncNow(false); }, 6000);
+  memoT = setTimeout(() => { if (syncing || ink.drawing || Date.now() - (ink.lastUp || 0) < 5000) memoSoon(); else syncNow(false); }, 6000); // 正在寫字就先等（同步完會重畫整個畫面，會卡）
 }
 async function memoSyncStep(remote, keys) { // 先套用較新的雲端筆記，再把本機較新的傳上去
   const res = { applied: 0, pushed: 0, err: '' };

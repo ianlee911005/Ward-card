@@ -10892,6 +10892,7 @@ function paperMode(m) {
   const p = $('#paper');
   p.classList.toggle('pw', m === 'w'); p.classList.toggle('pt', m === 't');
   p.parentElement.classList.toggle('pw', m === 'w');
+  $('#ned').contentEditable = m === 't' ? 'true' : 'false'; // 手寫模式下文字層不可編輯：避免 iPad 的 Scribble／選字機制攔截 Pencil 的點擊
   const dk = $('#inkdock'); dk.classList.toggle('pw', m === 'w'); dk.classList.toggle('pt', m === 't');
   const b = $('#inkmode'); if (b) b.textContent = m === 'w' ? '⌨ 打字' : '✍ 手寫';
 }

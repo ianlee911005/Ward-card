@@ -48,16 +48,23 @@ body.notes-open{padding-bottom:var(--npad,52vh)}
 #nbar{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:6px 10px;border-bottom:1px solid var(--ln);background:var(--bg2);-webkit-overflow-scrolling:touch;scrollbar-width:none}#nbar::-webkit-scrollbar{display:none}
 #nbar button{flex:none;min-width:38px;height:38px;padding:0 8px;border-radius:9px;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}#nbar button.on{border-color:var(--s1);box-shadow:0 0 0 2px var(--s1) inset}
 #nbar svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#nbar .sep{flex:none;width:1px;height:24px;background:var(--ln)}
-#ned{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px 16px 40px;font-size:17px;line-height:1.65;outline:none;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;overflow-wrap:anywhere;caret-color:var(--s1)}
-#ned h3{font-size:1.2em;margin:.5em 0 .2em}#ned ul,#ned ol{margin:.2em 0;padding-left:1.5em}#ned .dl{display:inline-block;font-size:12px;color:#44546f;background:#e7edf8;border-radius:4px;padding:1px 8px;margin:.8em 0 .3em}
-@media (prefers-color-scheme:dark){#ned .dl{background:#2a3446;color:#b8c6e0}}
+#nwrap{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#fffef9}
+#paper{position:relative;background:#fffef9;color:#161616}
+#ned,.pdfpaper{box-sizing:border-box;width:420px;padding:10px 14px 40px;font-size:17px;line-height:1.65;overflow-wrap:anywhere;color:#161616}
+#ned{position:absolute;left:0;top:0;transform-origin:0 0;outline:none;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;caret-color:#257de0;min-height:2.2em}
+.pdfpaper{font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;background:#fff}
+#ned h3,.pdfpaper h3{font-size:1.2em;margin:.5em 0 .2em}#ned ul,#ned ol,.pdfpaper ul,.pdfpaper ol{margin:.2em 0;padding-left:1.5em}#ned .dl,.pdfpaper .dl{display:inline-block;font-size:12px;color:#44546f;background:#e7edf8;border-radius:4px;padding:1px 8px;margin:.8em 0 .3em}
+#inkc{position:absolute;left:0;top:0;display:block;pointer-events:none;touch-action:none}
+#paper.pw #inkc{pointer-events:auto}#paper.pw #ned{pointer-events:none;-webkit-user-select:none;user-select:none}
+#inkdock.pt #inkbar,#inkdock.pt #inkdays{display:none}#inkdock.pw #nbar{display:none}
+#inkdock #nbar{border-top:1px solid var(--ln)}
 #nfoot{padding:6px 14px calc(6px + env(safe-area-inset-bottom));font-size:11px;color:var(--tx2);border-top:1px solid var(--ln)}
 .cloudbtn.ok{--cl:#c9f0d6;--cs:#4cb572}.cloudbtn.pw{--cl:#ffe6bd;--cs:#e0993a}
 #cloudpanel{border:1px solid var(--ln);background:var(--bg2);border-radius:12px;padding:10px 12px;margin:0 0 10px}
 #cloudpanel .cp{display:flex;justify-content:space-between;align-items:center}#cloudpanel .x{border:0;background:none;font-size:16px;color:var(--tx2);padding:0 6px}
 .inkbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.inkbar button{padding:6px 10px;border-radius:10px;font-size:14px}.inkbar button.on{border-color:var(--s1);box-shadow:0 0 0 2px var(--s1) inset}
 .inkbar .sep{width:1px;height:22px;background:var(--ln)}.inkbar .dotb{font-size:18px;line-height:1;padding:4px 10px}.dotb.c0{color:#161616}.dotb.c1{color:#d6342c}.dotb.c2{color:#1d5fd0}.inkbar .fing{font-size:13px;color:var(--tx2)}
-#inkwrap{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:none;border-radius:0 0 14px 14px;border-top:1px solid var(--ln);-webkit-overflow-scrolling:touch}#inkc{display:block;background:#fffef9}
+#inkwrap{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;border-radius:0 0 14px 14px;border-top:1px solid var(--ln);-webkit-overflow-scrolling:touch;background:#fffef9}#inkwrap.pw{touch-action:none}
 .fab{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:27px;border:0;background:var(--btn);color:#fff;font-size:26px;padding:0;box-shadow:0 3px 12px rgba(0,0,0,.4);z-index:12}
 #inkdays{padding:4px 10px;border-top:1px solid var(--ln);max-height:30vh;overflow:auto}#inkdays .drow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0;font-size:14px}#inkdays .drow button{padding:3px 10px}
 #inkdock{position:fixed;z-index:15;background:var(--bg);display:flex;flex-direction:column;border:1px solid var(--ln);border-radius:14px;box-shadow:0 6px 28px rgba(0,0,0,.45);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}
@@ -80,17 +87,17 @@ body.notes-open{padding-bottom:var(--npad,52vh)}
 </div>
 <div id="list"></div>
 <div id="card" hidden></div>
-<div class="priv">電腦端（Tampermonkey 腳本）：<a href="his-ward-helper.user.js">在電腦的 Chrome 點這裡安裝／更新</a><br>此頁面本身不含任何病人資料；平常不連網。只有你設定了雲端同步，才會連到你自己的 Google 試算表窗口下載加密卡片（密碼只存在這支手機）。卡片只存在這支裝置的瀏覽器裡，到期自動清除；卡片、手寫（平板）與打字筆記（手機）都不會自動清除，要自己按「刪除這位病人」；匯出 PDF 在這支裝置上產生，不會上傳。<button id="clearall" class="danger" style="padding:4px 8px;font-size:12px">全部清除</button></div>
+<div class="priv">電腦端（Tampermonkey 腳本）：<a href="his-ward-helper.user.js">在電腦的 Chrome 點這裡安裝／更新</a><br>此頁面本身不含任何病人資料；平常不連網。只有你設定了雲端同步，才會連到你自己的 Google 試算表窗口下載加密卡片（密碼只存在這支手機）。卡片只存在這支裝置的瀏覽器裡，到期自動清除；卡片與筆記（打字＋手寫，同一張紙）都不會自動清除，要自己按「刪除這位病人」；匯出 PDF 在這支裝置上產生，不會上傳。<button id="clearall" class="danger" style="padding:4px 8px;font-size:12px">全部清除</button></div>
 <div id="scan" hidden><video id="video" playsinline muted autoplay></video><div class="bar"><div id="bar"></div></div><div class="ctl"><div id="prog"></div><button id="stop" style="margin-top:8px">取消</button></div></div>
 <button id="inkfab" class="fab" aria-label="筆記" title="筆記" hidden>✎</button>
 <div id="inkdock" hidden>
-<div class="dh" id="inkhead"><span class="grab"></span><b id="inktitle">手寫板</b><span class="sp"></span><button data-ink="note" title="打字筆記" aria-label="打字筆記">⌨ 打字</button><button data-ink="close" title="收起" aria-label="收起">✕</button></div>
+<div class="dh" id="inkhead"><span class="grab"></span><b id="inktitle">筆記</b><span class="sp"></span><button id="inkmode" data-ink="mode" title="切換：打字／手寫" aria-label="切換打字或手寫">⌨ 打字</button><button data-ink="close" title="收起" aria-label="收起">✕</button></div>
 <div class="inkbar" id="inkbar" style="margin:2px 8px"><button class="ib" data-ink="t:pen" title="筆" aria-label="筆"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/></svg></button><button class="ib" data-ink="t:eraser" title="橡皮擦" aria-label="橡皮擦"><svg viewBox="0 0 24 24"><path d="M20 20H9l-5-5a2 2 0 0 1 0-3l8-8a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3L13 19"/><path d="M8 11l6 6"/></svg></button><span class="sep"></span><button data-ink="c:0" class="dotb c0" aria-label="黑">●</button><button data-ink="c:1" class="dotb c1" aria-label="紅">●</button><button data-ink="c:2" class="dotb c2" aria-label="藍">●</button><span class="sep"></span><button class="wb" data-ink="w:0" aria-label="細"><i class="wd" style="width:5px;height:5px"></i></button><button class="wb" data-ink="w:1" aria-label="中"><i class="wd" style="width:10px;height:10px"></i></button><button class="wb" data-ink="w:2" aria-label="粗"><i class="wd" style="width:16px;height:16px"></i></button><span class="sep"></span><button class="ib" data-ink="undo" title="復原" aria-label="復原"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="ib" data-ink="bottom" title="最新" aria-label="最新"><svg viewBox="0 0 24 24"><path d="M12 4v13"/><path d="M6 12l6 6 6-6"/><path d="M5 21h14"/></svg></button><button class="ib" data-ink="days" title="刪除" aria-label="刪除"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></button></div>
 <div id="inkdays" hidden></div>
-<div id="inkwrap"><canvas id="inkc"></canvas></div>
+<div id="inkwrap"><div id="paper" class="pt"><div id="ned" contenteditable="true" role="textbox" aria-multiline="true" aria-label="筆記" spellcheck="false" autocapitalize="sentences" enterkeyhint="enter"></div><canvas id="inkc"></canvas></div></div>
 <i class="rz" data-e="n"></i><i class="rz" data-e="s"></i><i class="rz" data-e="e"></i><i class="rz" data-e="w"></i><i class="rz" data-e="nw"></i><i class="rz" data-e="ne"></i><i class="rz" data-e="sw"></i><i class="rz" data-e="se"></i>
 </div>
-<div id="notes" hidden><div class="nh"><button id="nclose" aria-label="完成">完成</button><b id="ntitle">筆記</b><span class="hint" id="nhint"></span><button id="nclear" aria-label="清除全部筆記" title="清除全部筆記"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div><div id="nbar" role="toolbar" aria-label="文字格式"><button data-n="undo" aria-label="復原"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button data-n="redo" aria-label="重做"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button><span class="sep"></span><button data-n="bold" aria-label="粗體"><b>B</b></button><button data-n="italic" aria-label="斜體"><i style="font-family:serif">I</i></button><button data-n="underline" aria-label="底線"><u>U</u></button><button data-n="strikeThrough" aria-label="刪除線"><s>S</s></button><span class="sep"></span><button data-n="col:0" aria-label="黑字" style="color:#161616">●</button><button data-n="col:1" aria-label="紅字" style="color:#d6342c">●</button><button data-n="col:2" aria-label="藍字" style="color:#1d5fd0">●</button><button data-n="hi" aria-label="螢光筆"><span style="background:#fff2a8;color:#222;padding:0 5px;border-radius:3px;font-weight:700">A</span></button><span class="sep"></span><button data-n="h" aria-label="大標題"><b>H</b></button><button data-n="ul" aria-label="項目符號"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button><button data-n="ol" aria-label="編號清單"><svg viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5l1.5-1v4M3.5 14h3l-3 3.5h3"/></svg></button><span class="sep"></span><button data-n="now" aria-label="插入日期時間"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></button><button data-n="plain" aria-label="清除格式"><svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v14M8 19h8"/><path d="M4 4l16 16"/></svg></button></div><div id="ned" contenteditable="true" role="textbox" aria-multiline="true" aria-label="筆記" spellcheck="false" autocapitalize="sentences" enterkeyhint="enter"></div><div id="nfoot"></div></div>
+<div id="notes" hidden><div class="nh"><button id="nclose" aria-label="完成">完成</button><b id="ntitle">筆記</b><span class="hint" id="nhint"></span><button id="nclear" aria-label="清除全部筆記" title="清除全部筆記"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div><div id="nbar" role="toolbar" aria-label="文字格式"><button data-n="undo" aria-label="復原"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button data-n="redo" aria-label="重做"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button><span class="sep"></span><button data-n="bold" aria-label="粗體"><b>B</b></button><button data-n="italic" aria-label="斜體"><i style="font-family:serif">I</i></button><button data-n="underline" aria-label="底線"><u>U</u></button><button data-n="strikeThrough" aria-label="刪除線"><s>S</s></button><span class="sep"></span><button data-n="col:0" aria-label="黑字" style="color:#161616">●</button><button data-n="col:1" aria-label="紅字" style="color:#d6342c">●</button><button data-n="col:2" aria-label="藍字" style="color:#1d5fd0">●</button><button data-n="hi" aria-label="螢光筆"><span style="background:#fff2a8;color:#222;padding:0 5px;border-radius:3px;font-weight:700">A</span></button><span class="sep"></span><button data-n="h" aria-label="大標題"><b>H</b></button><button data-n="ul" aria-label="項目符號"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button><button data-n="ol" aria-label="編號清單"><svg viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5l1.5-1v4M3.5 14h3l-3 3.5h3"/></svg></button><span class="sep"></span><button data-n="now" aria-label="插入日期時間"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></button><button data-n="plain" aria-label="清除格式"><svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v14M8 19h8"/><path d="M4 4l16 16"/></svg></button></div><div id="nwrap"></div><div id="nfoot"></div></div>
 <div id="pdfdlg" hidden><div class="pdfbox"><div class="cp"><b>匯出 PDF</b><button id="pdfx" class="x" aria-label="關閉">✕</button></div><div class="sub" id="pdfinfo" style="margin:6px 0"></div><label id="pdflab"><input type="checkbox" id="pdfnote" checked> 含筆記（打字／手寫）</label><div class="acts"><button id="pdfgo">產生 PDF</button></div><div class="sub" id="pdfstat"></div><div class="acts" id="pdfout" hidden><button id="pdfshare">分享／存到檔案</button><button id="pdfdl">下載</button><button id="pdfopen">開啟</button></div><div class="sub">PDF 內含病人資料，請只存到安全的地方。檔案在這支裝置上產生，不會上傳。</div></div></div>
 <div id="toast"></div>
 <script>(function webpackUniversalModuleDefinition(root, factory) {
@@ -10845,7 +10852,7 @@ function render() {
 }
 function delHTML() {
   return `<div class="hwc"><div class="acts"><button id="ndel" class="danger">刪除這位病人${cloud && cloud.p ? '（含雲端）' : ''}</button></div>
-    <div class="sub">不會自動清除：卡片、手寫與打字筆記都會一直留著，直到你按上面的「刪除這位病人」（筆記只存在這支裝置，不會上傳）。<b>同一床換了新病人時，請先刪除舊病人</b>，避免舊筆記跟到新病人。</div></div>`;
+    <div class="sub">不會自動清除：卡片與筆記（打字＋手寫，同一張紙）都會一直留著，直到你按上面的「刪除這位病人」（筆記有設定雲端同步才會加密同步，否則只存在這支裝置）。<b>同一床換了新病人時，請先刪除舊病人</b>，避免舊筆記跟到新病人。</div></div>`;
 }
 
 /* ---------- 手寫板（Apple Pencil／手指／滑鼠）：筆跡存成向量，只存在這支裝置 ----------
@@ -10853,6 +10860,7 @@ function delHTML() {
    紙是一張可往下延伸的長紙：寫到快到底會自動加長；手指上下滑就是捲動。不會自動清除，刪除病人時一併刪除。 */
 const INK_COL = ['#161616', '#d6342c', '#1d5fd0'];
 const INK_W = [0.0016, 0.0034, 0.0072]; // 筆寬（相對於紙寬）
+const PAPER_W = 420; // 紙的固定寬度（邏輯 px）：打字層照這個寬度換行，手寫座標也以它為準；視窗大小只改「縮放」，所以文字與手寫永遠對得齊
 const INK_H0 = 13000; // 初始紙高（紙寬的 1.3 倍；座標單位＝紙寬的萬分之一）
 const INK_GROW = 6000; // 寫到底時一次加長多少
 const INK_TAIL = 1800; // 離底部多近就加長
@@ -10870,16 +10878,6 @@ try { const u = JSON.parse(localStorage.getItem(UI) || '{}'); if (u.fw > 0.1 && 
 function saveUi() { try { localStorage.setItem(UI, JSON.stringify({ fx: ui.fx, fy: ui.fy, fw: ui.fw, fh: ui.fh })); } catch (e) { /* 略 */ } }
 const todayLabel = () => { const t = new Date(); return `${t.getMonth() + 1}/${t.getDate()}`; };
 const inkMaxY = (d) => d.strokes.reduce((m, s) => { for (const p of s.pts) if (p[1] > m) m = p[1]; return m; }, 0);
-function inkEnsureDay(d) { // 今天還沒有分隔線就加一條（有舊筆跡時放在最後一筆下面）
-  const L = todayLabel();
-  const last = d.marks[d.marks.length - 1];
-  if (last && last.l === L) return false;
-  if (!d.strokes.length && !d.marks.length) { d.marks.push({ y: 300, l: L }); return true; }
-  const y = d.strokes.length ? inkMaxY(d) + 1100 : (last ? last.y + 1100 : 300);
-  d.marks.push({ y, l: L });
-  if (d.h < y + INK_TAIL + 3000) d.h = y + INK_TAIL + 3000;
-  return true;
-}
 /* 手寫板是「浮在查房卡上面的視窗」：查房卡本身不動、不縮放；視窗可以用手指拖標題列移動、拖邊緣／四角調整寬高，靠近螢幕邊緣會吸附 */
 function inkRect() { const W = window.innerWidth; const H = window.innerHeight; return { x: ui.fx * W, y: ui.fy * H, w: ui.fw * W, h: ui.fh * H }; }
 function inkPlace(r) { // 套用位置大小（px），並存成螢幕比例
@@ -10888,24 +10886,48 @@ function inkPlace(r) { // 套用位置大小（px），並存成螢幕比例
   d.style.left = r.x + 'px'; d.style.top = r.y + 'px'; d.style.width = r.w + 'px'; d.style.height = r.h + 'px';
   ui.fx = r.x / W; ui.fy = r.y / H; ui.fw = r.w / W; ui.fh = r.h / H;
 }
+let tabMode = 'w'; // 平板：'w' 手寫／'t' 打字（同一張紙上兩層：文字在下、手寫在上）
+function paperMode(m) {
+  const p = $('#paper');
+  p.classList.toggle('pw', m === 'w'); p.classList.toggle('pt', m === 't');
+  p.parentElement.classList.toggle('pw', m === 'w');
+  const dk = $('#inkdock'); dk.classList.toggle('pw', m === 'w'); dk.classList.toggle('pt', m === 't');
+  const b = $('#inkmode'); if (b) b.textContent = m === 'w' ? '⌨ 打字' : '✍ 手寫';
+}
+function paperMount(where) { // 同一張紙：平板放在浮動視窗，手機放在下半螢幕的面板
+  const p = $('#paper'); const nb = $('#nbar');
+  if (where === 'dock') { $('#inkwrap').appendChild(p); $('#inkdock').insertBefore(nb, $('#inkdays')); }
+  else { $('#nwrap').appendChild(p); $('#notes').insertBefore(nb, $('#nwrap')); }
+}
 function inkDockApply() {
   const dock = $('#inkdock');
-  const phone = isPhone(); // 手機（窄螢幕）：沒辦法用筆寫，改開打字筆記；平板／電腦：手寫板
+  const phone = isPhone(); // 手機（窄螢幕）：下半螢幕的筆記面板（打字；手寫只能看）；平板／電腦：浮動視窗（可手寫、可打字）
   const open = !phone && ui.open && !!curAlias && !!state.cards[curAlias];
   dock.hidden = !open;
   const fab = $('#inkfab');
   fab.hidden = open || !curAlias || !$('#notes').hidden;
-  fab.title = phone ? '筆記（打字）' : '手寫板'; fab.setAttribute('aria-label', fab.title);
+  fab.title = '筆記'; fab.setAttribute('aria-label', fab.title);
   fab.classList.toggle('has', !!curAlias && hasNotes(curAlias));
-  if (!open) { ink.shown = null; return; }
+  if (!open) {
+    ink.shown = null;
+    if ($('#notes').hidden && noteAlias) { paperTrim(); noteSave(); noteAlias = null; } // 視窗被收掉（換成手機版面、病人被刪…）：先把打字內容存起來
+    return;
+  }
   const W = window.innerWidth; const H = window.innerHeight;
   const r = inkRect();
   r.w = Math.min(Math.max(r.w, Math.min(220, W)), W); r.h = Math.min(Math.max(r.h, Math.min(200, H)), H);
   r.x = Math.min(Math.max(r.x, 0), W - r.w); r.y = Math.min(Math.max(r.y, 0), H - r.h);
   inkPlace(r);
-  $('#inktitle').textContent = '手寫板 · ' + curAlias;
+  $('#inktitle').textContent = '筆記 · ' + curAlias;
+  let fresh = false;
+  if (ink.shown !== curAlias) { // 剛打開，或換了病人：先存前一位，再把這位的文字放到紙上
+    if (noteAlias && noteAlias !== curAlias) { paperTrim(); noteSave(); }
+    ink.shown = curAlias; fresh = true;
+    paperMount('dock'); paperMode(tabMode); paperLoad();
+  }
   inkBar();
   inkLayout();
+  if (fresh) paperScrollToday();
 }
 function inkSync() {
   if (!curAlias || !state.cards[curAlias]) ui.open = false;
@@ -10917,50 +10939,104 @@ function inkBar() {
     el.classList.toggle('on', (k === 't' && ink.tool === val) || (k === 'c' && ink.color === +val) || (k === 'w' && ink.wi === +val));
   });
 }
+function paperUnits(d, wrap, W) { // 紙的高度（單位＝紙寬的萬分之一）：取手寫高度、文字高度、視窗可視高度中最大者
+  const t = Math.ceil(Math.ceil($('#ned').offsetHeight / PAPER_W * 10000 + 3000) / 3000) * 3000; // 文字高度往上取整，打字時不用每一行都重排
+  return Math.max(d.h, t, Math.ceil(wrap.clientHeight / W * 10000));
+}
 function inkLayout() {
   const cv = ink.cv;
-  if (!curAlias || !cv || $('#inkdock').hidden) return;
+  if (!curAlias || !cv) return;
+  const p = $('#paper'); const wrap = p.parentElement;
+  if (!wrap || !wrap.clientWidth || (!curAlias)) return; // 沒顯示出來（面板／視窗是隱藏的）
   const d = inkOf(curAlias);
-  const wrap = cv.parentElement;
-  const first = ink.shown !== curAlias;
-  if (first) { ink.shown = curAlias; if (d.strokes.length && inkEnsureDay(d)) { d.ts = Date.now(); save(); } }
-  const oldH = parseFloat(cv.style.height) || 0;
-  const ratio = oldH ? wrap.scrollTop / oldH : 0;
-  const W = Math.max(200, wrap.clientWidth || 300);
+  const W = Math.max(200, wrap.clientWidth);
+  const s = W / PAPER_W;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  ink.W = W;
-  const H = Math.round(W * d.h / 10000);
-  cv.style.width = W + 'px'; cv.style.height = H + 'px';
-  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const oldW = ink.W || W;
+  ink.W = W; ink.s = s;
+  $('#ned').style.transform = `scale(${s})`;
+  const units = paperUnits(d, wrap, W);
+  ink.units = units;
+  const H = Math.round(W * units / 10000);
+  p.style.width = W + 'px'; p.style.height = H + 'px';
+  if (ink.bw !== W || ink.bh !== H || ink.bd !== dpr) {
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ink.bw = W; ink.bh = H; ink.bd = dpr;
+  }
   ink.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (oldW !== W) wrap.scrollTop = wrap.scrollTop * W / oldW; // 視窗寬度變了：捲動位置跟著縮放
   inkRedraw();
-  if (first) { const m = d.marks[d.marks.length - 1]; wrap.scrollTop = m ? Math.max(0, m.y / 10000 * W - 40) : 0; } else if (oldH) wrap.scrollTop = ratio * H;
 }
-function inkSeg(ctx, s, i) { // 畫第 i 段（pts[i-1]→pts[i]）
-  const p = s.pts; const W = ink.W;
-  const a = p[i - 1]; const b = p[i];
-  ctx.strokeStyle = INK_COL[s.c]; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.lineWidth = Math.max(0.6, s.w * W); // 粗細固定，不隨筆壓變化
-  ctx.beginPath(); ctx.moveTo(a[0] / 10000 * W, a[1] / 10000 * W); ctx.lineTo(b[0] / 10000 * W, b[1] / 10000 * W); ctx.stroke();
+function paperFit() { // 打字時：文字長高了才重排紙面
+  if (!ink.cv || !curAlias || !noteAlias) return;
+  const wrap = $('#paper').parentElement; if (!wrap.clientWidth) return;
+  if (paperUnits(inkOf(curAlias), wrap, Math.max(200, wrap.clientWidth)) !== ink.units) inkLayout();
 }
-function inkRedraw() {
+function paperScrollToday() { // 捲到今天的日期行（沒有就在最上面）
+  const wrap = $('#paper').parentElement; const dls = $('#ned').querySelectorAll('.dl');
+  const el = dls[dls.length - 1];
+  wrap.scrollTop = el ? Math.max(0, el.offsetTop * (ink.s || 1) - 30) : 0;
+}
+/* 筆畫畫法：每一畫是「一條」平滑曲線（取相鄰點的中點、用二次曲線連起來），不是一小段一小段短線接在一起（那樣邊緣會一顆一顆）。
+   寫的當下先用逐段曲線即時畫出來；抬筆時把這一畫的範圍用單一路徑乾淨地重畫一次。 */
+const inkBB = new WeakMap(); // 每一畫的範圍（不存檔）
+function inkBox(s) {
+  let b = inkBB.get(s);
+  if (!b || b.n !== s.pts.length) {
+    let x0 = 1e9; let y0 = 1e9; let x1 = -1e9; let y1 = -1e9;
+    for (const p of s.pts) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+    b = { n: s.pts.length, x0, y0, x1, y1 }; inkBB.set(s, b);
+  }
+  return b;
+}
+function inkStyle(ctx, s) { ctx.strokeStyle = ctx.fillStyle = INK_COL[s.c]; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(0.6, s.w * ink.W); } // 粗細固定
+function inkDrawStroke(ctx, s) {
+  const p = s.pts; const k = ink.W / 10000;
+  inkStyle(ctx, s);
+  if (p.length === 1) { ctx.beginPath(); ctx.arc(p[0][0] * k, p[0][1] * k, Math.max(0.5, s.w * ink.W / 2), 0, 7); ctx.fill(); return; }
+  ctx.beginPath(); ctx.moveTo(p[0][0] * k, p[0][1] * k);
+  if (p.length === 2) ctx.lineTo(p[1][0] * k, p[1][1] * k);
+  else {
+    for (let i = 1; i < p.length - 1; i++) ctx.quadraticCurveTo(p[i][0] * k, p[i][1] * k, (p[i][0] + p[i + 1][0]) / 2 * k, (p[i][1] + p[i + 1][1]) / 2 * k);
+    const l = p[p.length - 1]; ctx.lineTo(l[0] * k, l[1] * k);
+  }
+  ctx.stroke();
+}
+function inkLive(ctx, s, i) { // 第 i 個點剛加入：補畫到「第 i-1、i 點的中點」
+  const p = s.pts; const k = ink.W / 10000;
+  inkStyle(ctx, s); ctx.beginPath();
+  if (i === 1) { ctx.moveTo(p[0][0] * k, p[0][1] * k); ctx.lineTo(p[1][0] * k, p[1][1] * k); }
+  else {
+    const a = i === 2 ? p[0] : [(p[i - 2][0] + p[i - 1][0]) / 2, (p[i - 2][1] + p[i - 1][1]) / 2];
+    ctx.moveTo(a[0] * k, a[1] * k);
+    ctx.quadraticCurveTo(p[i - 1][0] * k, p[i - 1][1] * k, (p[i - 1][0] + p[i][0]) / 2 * k, (p[i - 1][1] + p[i][1]) / 2 * k);
+  }
+  ctx.stroke();
+}
+function inkRedraw(rc) { // rc：只重畫這個範圍（CSS px {x0,y0,x1,y1}）；不給就整張重畫
   const ctx = ink.ctx;
   if (!curAlias || !ctx) return;
-  const d = inkOf(curAlias); const W = ink.W; const H = W * d.h / 10000;
-  ctx.fillStyle = '#fffef9'; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = '#e6e9ee'; ctx.lineWidth = 1; ctx.beginPath();
-  for (let y = W * 0.06; y < H; y += W * 0.06) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
-  ctx.stroke();
-  for (const m of d.marks) { // 日期分隔線
+  const d = inkOf(curAlias); const W = ink.W; const H = W * (ink.units || d.h) / 10000; const k = W / 10000;
+  ctx.save();
+  if (rc) { ctx.beginPath(); ctx.rect(rc.x0, rc.y0, rc.x1 - rc.x0, rc.y1 - rc.y0); ctx.clip(); }
+  ctx.clearRect(0, 0, W, H); // 手寫層是透明的，疊在打字層上面
+  for (const m of d.marks) { // 舊版留下的日期分隔線（新版日期行在文字層）
     const y = m.y / 10000 * W;
+    if (rc && (y + 12 < rc.y0 || y - 12 > rc.y1)) continue;
     ctx.strokeStyle = '#8fa0bb'; ctx.lineWidth = 1; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); ctx.setLineDash([]);
     ctx.font = '600 12px -apple-system,sans-serif'; const tw = ctx.measureText(m.l).width + 12;
     ctx.fillStyle = '#e7edf8'; ctx.fillRect(4, y - 9, tw, 18); ctx.fillStyle = '#44546f'; ctx.fillText(m.l, 10, y + 4);
   }
   for (const s of d.strokes) {
-    if (s.pts.length === 1) { const a = s.pts[0]; ctx.fillStyle = INK_COL[s.c]; ctx.beginPath(); ctx.arc(a[0] / 10000 * W, a[1] / 10000 * W, Math.max(0.5, s.w * W / 2), 0, 7); ctx.fill(); }
-    for (let i = 1; i < s.pts.length; i++) inkSeg(ctx, s, i);
+    if (rc) { const b = inkBox(s); const pad = s.w * W + 2; if (b.x1 * k + pad < rc.x0 || b.x0 * k - pad > rc.x1 || b.y1 * k + pad < rc.y0 || b.y0 * k - pad > rc.y1) continue; }
+    inkDrawStroke(ctx, s);
   }
+  ctx.restore();
+}
+function inkRedrawStroke(s) { // 抬筆後，把這一畫的範圍乾淨地重畫一次
+  const b = inkBox(s); const k = ink.W / 10000; const pad = s.w * ink.W + 3;
+  inkRedraw({ x0: Math.max(0, b.x0 * k - pad), y0: Math.max(0, b.y0 * k - pad), x1: b.x1 * k + pad, y1: b.y1 * k + pad });
 }
 function inkPt(e) {
   const r = ink.cv.getBoundingClientRect();
@@ -10974,19 +11050,19 @@ function inkErase(pt) {
   if (d.strokes.length !== n) { ink.changed = true; inkRedraw(); }
 }
 function inkGrow(d, y) { // 寫到快到底：紙往下加長
-  if (y > d.h - INK_TAIL) { d.h += INK_GROW; inkLayout(); }
+  const cur = ink.units || d.h;
+  if (y > cur - INK_TAIL) { d.h = Math.max(d.h, cur) + INK_GROW; inkLayout(); }
 }
 function inkDown(e) {
   if (!ink.cv || !curAlias) return;
   if (e.pointerType === 'touch') return; // 手指＝捲動紙面（只有筆／滑鼠寫字）
   if (e.button > 0) return;
   e.preventDefault();
-  ink.cv.setPointerCapture(e.pointerId);
+  try { ink.cv.setPointerCapture(e.pointerId); } catch (err) { /* 筆很快抬起時會丟例外：不能因此漏掉這一畫 */ }
   const d = inkOf(curAlias);
   ink.drawing = true; ink.changed = false;
   const pt = inkPt(e);
   if (ink.tool === 'eraser') { inkErase(pt); return; }
-  if (!d.marks.length) inkEnsureDay(d);
   ink.cur = { c: ink.color, w: INK_W[ink.wi], pts: [pt] };
   d.strokes.push(ink.cur);
   ink.changed = true;
@@ -11001,9 +11077,10 @@ function inkMove(e) {
     if (ink.tool === 'eraser') { inkErase(pt); continue; }
     const s = ink.cur; if (!s) continue;
     const last = s.pts[s.pts.length - 1];
-    if (Math.abs(pt[0] - last[0]) + Math.abs(pt[1] - last[1]) < 6) continue;
+    if (Math.abs(pt[0] - last[0]) + Math.abs(pt[1] - last[1]) < 3) continue;
+    if (s.pts.length > 1) { pt[0] = Math.round(last[0] * 0.3 + pt[0] * 0.7); pt[1] = Math.round(last[1] * 0.3 + pt[1] * 0.7); } // 輕微平滑，去掉感測器的抖動
     s.pts.push(pt);
-    inkSeg(ink.ctx, s, s.pts.length - 1);
+    inkLive(ink.ctx, s, s.pts.length - 1);
     inkGrow(inkOf(curAlias), pt[1]);
   }
 }
@@ -11011,15 +11088,30 @@ function inkUp(e) {
   if (!ink.drawing) return;
   ink.drawing = false;
   const s = ink.cur; ink.cur = null;
-  if (s && s.pts.length === 1) inkRedraw(); // 單點畫成小圓點
-  if (ink.changed) { inkOf(curAlias).ts = Date.now(); touch(); } // 存檔並重新計算到期時間
+  if (s) { if (s.pts.length === 1) inkDrawStroke(ink.ctx, s); else inkRedrawStroke(s); } // 單點畫成小圓點；其他把這一畫乾淨重畫
+  if (ink.changed) { ink.wrote = true; inkOf(curAlias).ts = Date.now(); inkSaveSoon(); } // 寫的時候不立刻存檔（整份資料轉成文字很慢，會拖慢下一筆），停筆 0.7 秒再存
 }
+let inkSaveT = 0; let inkSaveAlias = null;
+function inkSaveSoon() { inkSaveAlias = curAlias; clearTimeout(inkSaveT); inkSaveT = setTimeout(inkFlush, 700); }
+function inkFlush() {
+  if (!inkSaveT) return;
+  clearTimeout(inkSaveT); inkSaveT = 0;
+  const v = state.cards[inkSaveAlias]; if (v) { v.upd = Date.now(); save(); memoSoon(); }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) inkFlush(); });
+window.addEventListener('pagehide', inkFlush);
 /* 刪除：某一天／全部（分隔線把紙分成每天一段） */
+function inkMarks(d) { // 「每天」的分界：文字層的日期行（新）＋舊版手寫板留下的分隔線
+  const out = d.marks.map((m, k) => ({ y: m.y, l: m.l, src: 'mk', k }));
+  if (noteAlias === curAlias) for (const dl of $('#ned').querySelectorAll('.dl')) out.push({ y: Math.max(0, Math.round((dl.offsetTop - 6) / PAPER_W * 10000)), l: dl.textContent, src: 'dl', k: -1 });
+  return out.sort((a, b) => a.y - b.y);
+}
 function inkDays(d) {
-  const L = d.marks.map((m, i) => ({ i, l: m.l, y0: m.y, y1: i + 1 < d.marks.length ? d.marks[i + 1].y : Infinity }));
+  const M = inkMarks(d);
+  const L = M.map((m, i) => ({ i, l: m.l, y0: m.y, y1: i + 1 < M.length ? M[i + 1].y : Infinity }));
   const rows = L.map((x) => ({ i: x.i, l: x.l, n: d.strokes.filter((s) => s.pts[0][1] >= x.y0 && s.pts[0][1] < x.y1).length }));
-  const early = d.strokes.filter((s) => !d.marks.length || s.pts[0][1] < d.marks[0].y).length;
-  if (early && d.marks.length) rows.unshift({ i: -1, l: '較早', n: early });
+  const early = d.strokes.filter((s) => !M.length || s.pts[0][1] < M[0].y).length;
+  if (early && M.length) rows.unshift({ i: -1, l: '較早', n: early });
   return rows.reverse();
 }
 function inkDaysPanel() {
@@ -11033,22 +11125,23 @@ function inkDaysPanel() {
 function inkAction(a) {
   const [k, val] = a.split(':');
   if (k === 'open') { if (isPhone()) { noteOpen(); return; } ui.open = true; inkDockApply(); return; }
-  if (k === 'close') { ui.open = false; inkDockApply(); return; }
-  if (k === 'note') { ui.open = false; inkDockApply(); noteOpen(); return; } // 平板：從手寫板切到打字筆記
+  if (k === 'close') { paperTrim(); noteSave(); noteAlias = null; ui.open = false; inkDockApply(); render(); return; }
+  if (k === 'mode') { tabMode = tabMode === 'w' ? 't' : 'w'; paperMode(tabMode); if (tabMode === 't') noteCaretEnd(); else $('#ned').blur(); $('#inkdays').hidden = true; return; } // 平板：同一張紙，在「打字」與「手寫」之間切換
   if (!curAlias || !state.cards[curAlias]) return;
   const d = inkOf(curAlias);
   if (k === 't') { ink.tool = val; inkBar(); }
   else if (k === 'c') { ink.color = +val; if (ink.tool !== 'pen') ink.tool = 'pen'; inkBar(); }
   else if (k === 'w') { ink.wi = +val; if (ink.tool !== 'pen') ink.tool = 'pen'; inkBar(); }
   else if (k === 'undo') { d.strokes.pop(); d.ts = Date.now(); touch(); inkRedraw(); }
-  else if (k === 'bottom') { const wrap = ink.cv.parentElement; const m = d.marks[d.marks.length - 1]; const y = Math.max(inkMaxY(d), m ? m.y : 0) / 10000 * ink.W; wrap.scrollTop = Math.max(0, y - wrap.clientHeight * 0.6); }
+  else if (k === 'bottom') { const wrap = $('#paper').parentElement; const ms = inkMarks(d); const m = ms[ms.length - 1]; const y = Math.max(inkMaxY(d), m ? m.y : 0, $('#ned').offsetHeight / PAPER_W * 10000 - 600) / 10000 * ink.W; wrap.scrollTop = Math.max(0, y - wrap.clientHeight * 0.6); }
   else if (k === 'days') { const box = $('#inkdays'); if (box.hidden) { inkDaysPanel(); box.hidden = false; } else box.hidden = true; }
   else if (k === 'delday') {
     const i = +val; const rows = inkDays(d); const r = rows.find((x) => x.i === i); if (!r) return;
-    if (r.n && !confirm(`刪除「${r.l}」這天的 ${r.n} 筆手寫？`)) return;
-    const y0 = i < 0 ? -Infinity : d.marks[i].y; const y1 = i >= 0 && i + 1 < d.marks.length ? d.marks[i + 1].y : (i < 0 && d.marks.length ? d.marks[0].y : Infinity);
+    if (r.n && !confirm(`刪除「${r.l}」這天的 ${r.n} 筆手寫？（文字不會被刪）`)) return;
+    const M = inkMarks(d);
+    const y0 = i < 0 ? -Infinity : M[i].y; const y1 = i >= 0 && i + 1 < M.length ? M[i + 1].y : (i < 0 && M.length ? M[0].y : Infinity);
     d.strokes = d.strokes.filter((s) => !(s.pts[0][1] >= y0 && s.pts[0][1] < y1));
-    if (i >= 0) d.marks.splice(i, 1);
+    if (i >= 0 && M[i].src === 'mk') d.marks.splice(M[i].k, 1);
     d.ts = Date.now(); touch(); inkRedraw(); inkDaysPanel();
   }
   else if (k === 'clear') {
@@ -11097,10 +11190,10 @@ document.querySelectorAll('#inkdock .rz').forEach((el) => el.addEventListener('p
 for (const el of dragEls) { el.addEventListener('pointermove', dragMove); el.addEventListener('pointerup', dragEnd); el.addEventListener('pointercancel', dragEnd); }
 /* 紙面上下捲動：只有手指會捲（筆不會）。紙面 touch-action:none，手指的拖曳由這裡手動換算成捲動並帶慣性；滑鼠滾輪照常 */
 (() => {
-  const wrap = $('#inkwrap'); let t = null; let raf = 0;
+  const wrap = $('#inkwrap'); let t = null; let raf = 0; // 平板手寫模式：手指＝捲動
   const stop = () => { if (raf) cancelAnimationFrame(raf); raf = 0; };
   wrap.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'touch') return;
+    if (e.pointerType !== 'touch' || !$('#paper').classList.contains('pw')) return; // 打字模式：交給瀏覽器原生捲動／選字
     stop(); t = { id: e.pointerId, y: e.clientY, st: wrap.scrollTop, ly: e.clientY, lt: e.timeStamp, v: 0 };
     try { wrap.setPointerCapture(e.pointerId); } catch (x) { /* 略 */ }
   });
@@ -11129,7 +11222,7 @@ document.addEventListener('pointerup', inkUp);
 document.addEventListener('pointercancel', inkUp);
 inkCanvas();
 $('#inkfab').onclick = () => inkAction('open');
-window.addEventListener('resize', () => { if (!ink.drawing) inkDockApply(); noteFit(); });
+window.addEventListener('resize', () => { if (!ink.drawing) { inkDockApply(); if (!$('#notes').hidden) inkLayout(); } noteFit(); });
 
 /* ---------- 掃描 ---------- */
 async function startScan() {
@@ -11276,7 +11369,7 @@ async function syncNow(manual) {
     }
     if (got) { if (!curAlias || (manual && newest)) curAlias = newest.a; }
     const mr = await memoSyncStep(r.memos || {}, keys);
-    if (got || mr.applied || mr.pushed) { save(); render(); if (mr.applied && !$('#inkdock').hidden) { ink.shown = null; inkLayout(); inkRedraw(); } }
+    if (got || mr.applied || mr.pushed) { save(); render(); if (mr.applied && noteAlias) inkLayout(); }
     lastSync = Date.now(); renderCloudUi();
     if (r.bad) toast(`有 ${r.bad} 筆解不開（密碼不符？請重掃設定 QR）`);
     else if (mr.err && manual) toast(mr.err);
@@ -11481,33 +11574,49 @@ function noteCaretEnd() {
   const r = document.createRange(); r.selectNodeContents(ed); r.collapse(false);
   const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
 }
-function noteOpen() {
-  if (!curAlias || !state.cards[curAlias]) return;
+const blankLine = () => { const n = document.createElement('div'); n.appendChild(document.createElement('br')); return n; };
+function paperLoad() { // 把這位病人的打字筆記放到紙上；今天還沒有日期行就加一條（紙必須已經顯示出來，才量得到位置）
   noteAlias = curAlias;
   const ed = $('#ned'); const n = noteOf(noteAlias);
   ed.innerHTML = n ? noteClean(n.html) : '';
+  ink.wrote = false;
   const today = ymd(new Date());
   const dls = ed.querySelectorAll('.dl'); const last = dls.length ? dls[dls.length - 1].getAttribute('data-d') : '';
-  if (last !== today) { // 今天第一次打開：加一條日期行（如果沒打任何字就關掉，會自動拿掉）
+  if (last !== today) { // 今天第一次打開：加一條日期行（如果今天沒寫任何字，關閉時會自動拿掉）
     const dl = document.createElement('div'); dl.className = 'dl'; dl.setAttribute('data-d', today); dl.textContent = mdw(new Date());
-    const nl = document.createElement('div'); nl.appendChild(document.createElement('br'));
-    ed.append(dl, nl);
+    ed.append(dl, blankLine());
+    const d = inkOf(noteAlias);
+    if (d.strokes.length) { // 已經有手寫：日期行推到最後一筆的下面，今天寫的字才會在日期行下方
+      const need = inkMaxY(d) + 700; let g = 0;
+      while (g++ < 150 && dl.offsetTop / PAPER_W * 10000 < need) ed.insertBefore(blankLine(), dl);
+    }
   }
-  $('#ntitle').textContent = '筆記 · ' + noteAlias;
+}
+function paperTrim() { // 拿掉結尾沒打字的空行；今天什麼都沒寫（沒打字、沒手寫）的話連日期行也拿掉
+  const ed = $('#ned');
+  const emptyBlk = (e) => e.nodeType === 1 && !e.textContent.trim() && !e.querySelector('li,img');
+  const strip = () => { while (ed.lastChild && (emptyBlk(ed.lastChild) || (ed.lastChild.nodeType === 3 && !ed.lastChild.nodeValue.trim()))) ed.lastChild.remove(); };
+  strip();
+  if (!ink.wrote && ed.lastChild && ed.lastChild.classList && ed.lastChild.classList.contains('dl')) { ed.lastChild.remove(); strip(); }
+}
+function noteOpen() { // 手機：下半螢幕的筆記面板（紙＝文字層＋手寫層；手機打字，手寫只能看）
+  if (!curAlias || !state.cards[curAlias]) return;
+  ui.open = false;
+  paperMount('sheet'); paperMode('t');
+  $('#ntitle').textContent = '筆記 · ' + curAlias;
   noteBaseH = 0; $('#notes').hidden = false; document.body.classList.add('notes-open');
   noteFit(); noteBarState();
+  paperLoad();
+  inkLayout();
+  paperScrollToday();
+  const n = noteOf(curAlias);
   if (!n || noteEmpty(n.html)) noteCaretEnd();
-  ed.scrollTop = ed.scrollHeight;
-  $('#nfoot').textContent = '自動儲存（只存在這支裝置；刪除病人時一併刪除）';
+  $('#nfoot').textContent = '自動儲存（打字＋手寫都會跟著同步；刪除病人時一併刪除）';
   inkSync();
 }
 function noteClose() {
   if ($('#notes').hidden) return;
-  const ed = $('#ned');
-  // 拿掉結尾沒打字的空行與孤單的日期行
-  const emptyBlk = (e) => e.nodeType === 1 && !e.textContent.trim() && !e.querySelector('li,img');
-  while (ed.lastChild && (emptyBlk(ed.lastChild) || (ed.lastChild.nodeType === 3 && !ed.lastChild.nodeValue.trim()))) ed.lastChild.remove();
-  if (ed.lastChild && ed.lastChild.classList && ed.lastChild.classList.contains('dl')) ed.lastChild.remove();
+  paperTrim();
   noteSave();
   $('#notes').hidden = true; document.body.classList.remove('notes-open'); $('#ned').blur();
   noteAlias = null; render();
@@ -11535,7 +11644,7 @@ function noteCmd(c) {
   clearTimeout(noteTimer); noteTimer = setTimeout(noteSave, 350);
 }
 function noteBarState() {
-  if ($('#notes').hidden) return;
+  if (!noteAlias) return;
   const q = (c) => { try { return document.queryCommandState(c); } catch (e) { return false; } };
   const set = (k, on) => { const b = $(`#nbar [data-n="${k}"]`); if (b) b.classList.toggle('on', !!on); };
   set('bold', q('bold')); set('italic', q('italic')); set('underline', q('underline')); set('strikeThrough', q('strikeThrough'));
@@ -11546,7 +11655,8 @@ function noteBarState() {
 $('#nbar').addEventListener('pointerdown', (e) => { if (e.target.closest('button')) e.preventDefault(); }); // 點工具列時，輸入框不失焦（鍵盤不會收起）
 $('#nbar').addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
 $('#nbar').addEventListener('click', (e) => { const b = e.target.closest('button[data-n]'); if (b) noteCmd(b.dataset.n); });
-$('#ned').addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(noteSave, 350); noteBarState(); });
+$('#ned').addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(noteSave, 350); noteBarState(); paperFit(); });
+$('#paper').addEventListener('click', (e) => { if (e.target === $('#paper') && $('#paper').classList.contains('pt')) noteCaretEnd(); }); // 點紙上空白處＝游標到最後面開始打字
 $('#ned').addEventListener('paste', (e) => { // 貼上一律當純文字，避免把別處的版面帶進來
   e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData('text/plain'); document.execCommand('insertText', false, t);
 });
@@ -11565,12 +11675,12 @@ $('#ned').addEventListener('focus', () => { setTimeout(noteFit, 50); setTimeout(
 $('#ned').addEventListener('blur', () => { setTimeout(noteFit, 50); setTimeout(noteFit, 400); });
 $('#nclear').onclick = () => {
   if (!noteAlias) return;
-  if (!noteEmpty(noteClean($('#ned').innerHTML)) && !confirm('清除這位病人的全部打字筆記？')) return;
+  if (!noteEmpty(noteClean($('#ned').innerHTML)) && !confirm('清除這位病人的全部打字筆記？（手寫不會被清除）')) return;
   $('#ned').innerHTML = ''; noteSave(); $('#notes').hidden = true; document.body.classList.remove('notes-open'); noteAlias = null; render();
 };
 if (window.visualViewport) { window.visualViewport.addEventListener('resize', noteFit); window.visualViewport.addEventListener('scroll', noteFit); }
-window.addEventListener('pagehide', () => { if (!$('#notes').hidden) noteSave(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && !$('#notes').hidden) noteSave(); });
+window.addEventListener('pagehide', () => { if (noteAlias) noteSave(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && noteAlias) noteSave(); });
 try { window.matchMedia('(max-width: 700px)').addEventListener('change', () => { if (!$('#notes').hidden) noteClose(); inkSync(); }); } catch (e) { /* 舊瀏覽器 */ }
 
 /* ---------- 匯出 PDF：卡片（＋筆記）→ 多頁 A4。用 html2canvas 把版面轉成圖，再自己組成 PDF（不連網、不上傳） ---------- */
@@ -11604,36 +11714,59 @@ async function pdfMake(pages, title) { // pages: [{ jpg: Uint8Array, w, h }]
   put(`trailer\n<< /Size ${total} /Root 1 0 R /Info 4 0 R >>\nstartxref\n${xr}\n%%EOF\n`);
   return new Blob(parts, { type: 'application/pdf' });
 }
-/* 手寫 → 圖片切片（在沒有筆跡的空白處切，單張不超過一頁） */
-function inkSlices(d, W, maxH) {
-  let ymax = 0; for (const s of d.strokes) for (const p of s.pts) ymax = Math.max(ymax, p[1]); for (const m of d.marks) ymax = Math.max(ymax, m.y);
-  const H = Math.ceil(ymax / 10000 * W + 0.06 * W);
-  const k = 8; const sw = Math.ceil(W / k); const sh = Math.ceil(H / k);
-  const low = document.createElement('canvas'); low.width = sw; low.height = sh; const lc = low.getContext('2d');
-  lc.strokeStyle = '#000'; lc.lineCap = 'round'; lc.lineJoin = 'round';
-  for (const s of d.strokes) { lc.lineWidth = Math.max(1, s.w * W / k + 1); lc.beginPath(); s.pts.forEach((p, i) => { const x = p[0] / 10000 * W / k; const y = p[1] / 10000 * W / k; if (i) lc.lineTo(x, y); else lc.moveTo(x, y); }); if (s.pts.length === 1) lc.lineTo(s.pts[0][0] / 10000 * W / k + .1, s.pts[0][1] / 10000 * W / k); lc.stroke(); }
-  for (const m of d.marks) { const y = m.y / 10000 * W / k; lc.fillRect(0, y - 8, sw, 16); }
+/* 筆記（文字層＋手寫層）→ 圖片切片：文字照紙的固定寬度排版、手寫疊在上面，合成一張後在空白處切成一頁一頁（單張不超過一頁） */
+function inkPaintPdf(x, d, W) {
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  for (const m of d.marks) { const y = m.y / 10000 * W; x.strokeStyle = '#8fa0bb'; x.lineWidth = 1.5; x.setLineDash([10, 8]); x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); x.setLineDash([]); x.font = `600 ${Math.round(W / 34)}px -apple-system,sans-serif`; const tw = x.measureText(m.l).width + 16; x.fillStyle = '#e7edf8'; x.fillRect(6, y - 15, tw, 30); x.fillStyle = '#44546f'; x.fillText(m.l, 14, y + 6); }
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  for (const s of d.strokes) {
+    x.strokeStyle = INK_COL[s.c]; x.fillStyle = INK_COL[s.c]; x.lineWidth = Math.max(1, s.w * W);
+    const q = s.pts; const kk = W / 10000;
+    if (q.length === 1) { x.beginPath(); x.arc(q[0][0] * kk, q[0][1] * kk, Math.max(1, s.w * W / 2), 0, 7); x.fill(); continue; }
+    x.beginPath(); x.moveTo(q[0][0] * kk, q[0][1] * kk); // 和手寫板一樣用平滑曲線
+    if (q.length === 2) x.lineTo(q[1][0] * kk, q[1][1] * kk);
+    else { for (let i = 1; i < q.length - 1; i++) x.quadraticCurveTo(q[i][0] * kk, q[i][1] * kk, (q[i][0] + q[i + 1][0]) / 2 * kk, (q[i][1] + q[i + 1][1]) / 2 * kk); x.lineTo(q[q.length - 1][0] * kk, q[q.length - 1][1] * kk); }
+    x.stroke();
+  }
+}
+async function paperSlices(html, d, W, maxH) { // html：已清理的文字（可空）；d：手寫（可空）；W：輸出寬度 px
+  const dd = d || { strokes: [], marks: [] };
+  let ymax = 0; for (const s of dd.strokes) for (const p of s.pts) ymax = Math.max(ymax, p[1]); for (const m of dd.marks) ymax = Math.max(ymax, m.y);
+  let Ht = 0; let tc = null;
+  if (html) {
+    const h = document.createElement('div'); h.className = 'pdfpaper'; h.style.cssText = `position:absolute;left:-20000px;top:0;width:${PAPER_W}px`; h.innerHTML = html; document.body.appendChild(h);
+    try {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      Ht = h.offsetHeight;
+      tc = await html2canvas(h, { scale: W / PAPER_W, backgroundColor: '#ffffff', logging: false, useCORS: false, onclone: (doc, el) => { el.style.left = '0'; el.style.top = '0'; } });
+    } finally { h.remove(); }
+  }
+  let H = Math.ceil(Math.max(ymax ? ymax / 10000 * W + 0.06 * W : 0, Ht * W / PAPER_W));
+  let OW = W; // 太大的話（手機畫布上限）整體縮小
+  const lim = 14e6; if (OW * H > lim) { const f = Math.sqrt(lim / (OW * H)); OW = Math.floor(OW * f); H = Math.ceil(H * f); }
+  const comp = document.createElement('canvas'); comp.width = OW; comp.height = Math.max(1, H); const cx = comp.getContext('2d');
+  cx.fillStyle = '#fff'; cx.fillRect(0, 0, OW, comp.height);
+  if (tc) cx.drawImage(tc, 0, 0, OW, Math.round(tc.height * OW / tc.width));
+  inkPaintPdf(cx, dd, OW);
+  if (tc) tc.width = 0;
+  const k = 4; const sw = Math.ceil(OW / k); const sh = Math.ceil(comp.height / k);
+  const low = document.createElement('canvas'); low.width = sw; low.height = sh; const lc = low.getContext('2d'); lc.drawImage(comp, 0, 0, sw, sh);
   const px = lc.getImageData(0, 0, sw, sh).data; const row = new Uint8Array(sh);
-  for (let y = 0; y < sh; y++) { let on = 0; for (let x = 0; x < sw; x++) if (px[(y * sw + x) * 4 + 3] > 8) { on = 1; break; } row[y] = on; }
-  const cuts = []; let y0 = 0;
-  while (y0 < H) {
-    let y1 = Math.min(H, y0 + maxH);
-    if (y1 < H) { let best = -1; for (let r = Math.floor(y1 / k); r > Math.floor((y0 + maxH * 0.4) / k); r--) if (!row[r] && !row[r - 1]) { best = r; break; } if (best > 0) y1 = best * k; }
+  for (let y = 0; y < sh; y++) { let on = 0; for (let xx = 0; xx < sw; xx++) { const o = (y * sw + xx) * 4; if (px[o] < 247 || px[o + 1] < 247 || px[o + 2] < 247) { on = 1; break; } } row[y] = on; }
+  low.width = 0;
+  const mh = maxH * OW / W; const cuts = []; let y0 = 0; const HH = comp.height;
+  while (y0 < HH) {
+    let y1 = Math.min(HH, y0 + mh);
+    if (y1 < HH) { let best = -1; for (let r = Math.floor(y1 / k); r > Math.floor((y0 + mh * 0.4) / k); r--) if (!row[r] && !row[r - 1]) { best = r; break; } if (best > 0) y1 = best * k; }
     cuts.push([y0, y1]); y0 = y1;
   }
   const out = [];
   for (const [a, b] of cuts) {
-    const c = document.createElement('canvas'); c.width = W; c.height = Math.max(1, Math.ceil(b - a)); const x = c.getContext('2d');
-    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.translate(0, -a);
-    for (const m of d.marks) { const y = m.y / 10000 * W; if (y < a - 12 || y > b + 12) continue; x.strokeStyle = '#8fa0bb'; x.lineWidth = 1.5; x.setLineDash([10, 8]); x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); x.setLineDash([]); x.font = '600 22px -apple-system,sans-serif'; const tw = x.measureText(m.l).width + 16; x.fillStyle = '#e7edf8'; x.fillRect(6, y - 15, tw, 30); x.fillStyle = '#44546f'; x.fillText(m.l, 14, y + 7); }
-    x.lineCap = 'round'; x.lineJoin = 'round';
-    for (const s of d.strokes) {
-      x.strokeStyle = INK_COL[s.c]; x.fillStyle = INK_COL[s.c]; x.lineWidth = Math.max(1, s.w * W);
-      if (s.pts.length === 1) { x.beginPath(); x.arc(s.pts[0][0] / 10000 * W, s.pts[0][1] / 10000 * W, Math.max(1, s.w * W / 2), 0, 7); x.fill(); continue; }
-      x.beginPath(); s.pts.forEach((p, i) => { const px2 = p[0] / 10000 * W; const py = p[1] / 10000 * W; if (i) x.lineTo(px2, py); else x.moveTo(px2, py); }); x.stroke();
-    }
-    out.push({ url: c.toDataURL('image/png'), h: c.height }); c.width = 0;
+    const c = document.createElement('canvas'); c.width = OW; c.height = Math.max(1, Math.ceil(b - a)); const x = c.getContext('2d');
+    x.drawImage(comp, 0, Math.floor(a), OW, c.height, 0, 0, OW, c.height);
+    out.push({ url: c.toDataURL('image/png'), w: OW, h: c.height }); c.width = 0;
   }
+  comp.width = 0;
   return out;
 }
 /* 找「可以切頁的位置」：切線不能穿過任何一個最小的區塊（一行文字、一列表格、一張圖） */
@@ -11673,13 +11806,12 @@ async function pdfBuild(withNotes, say) {
     d.replaceWith(box);
   });
   if (withNotes) {
-    const note = noteOf(alias);
-    if (note && !noteEmpty(note.html)) { const s = document.createElement('div'); s.className = 'pdfnote'; s.innerHTML = '<h2>筆記（打字）</h2><div class="nbody"></div>'; s.querySelector('.nbody').innerHTML = noteClean(note.html); host.appendChild(s); }
-    const ik = (state.ink || {})[alias];
-    if (ik && (ik.strokes.length || ik.marks.length)) {
-      const s = document.createElement('div'); s.className = 'pdfnote'; s.innerHTML = '<h2>筆記（手寫）</h2>'; host.appendChild(s);
+    const note = noteOf(alias); const ik = (state.ink || {})[alias];
+    const hasT = !!(note && !noteEmpty(note.html)); const hasI = !!(ik && (ik.strokes.length || ik.marks.length));
+    if (hasT || hasI) { // 文字與手寫合成同一張紙
+      const s = document.createElement('div'); s.className = 'pdfnote'; s.innerHTML = '<h2>筆記</h2>'; host.appendChild(s);
       const CWpx = PDF_W - 24; const scale = 2;
-      for (const sl of inkSlices(ik, CWpx * scale, 900 * scale)) { const im = document.createElement('img'); im.src = sl.url; im.style.cssText = `display:block;width:${CWpx}px;height:${sl.h / scale}px`; s.appendChild(im); }
+      for (const sl of await paperSlices(hasT ? noteClean(note.html) : '', hasI ? ik : null, CWpx * scale, 900 * scale)) { const im = document.createElement('img'); im.src = sl.url; im.style.cssText = `display:block;width:${CWpx}px;height:${sl.h * CWpx / sl.w}px`; s.appendChild(im); }
     }
   }
   const st = document.createElement('style');

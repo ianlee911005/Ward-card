@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         查房小幫手 (HIS 唯讀擷取)
 // @namespace    his-ward-helper
-// @version      0.9.10
+// @version      0.9.12
 // @updateURL    https://raw.githubusercontent.com/ianlee911005/Ward-card/main/his-ward-helper.user.js
 // @downloadURL  https://raw.githubusercontent.com/ianlee911005/Ward-card/main/his-ward-helper.user.js
 // @description  唯讀擷取病人資料（TPR、檢驗、NIS I/O、護理紀錄24h等），本機去識別化後整理成給 Claude 的資料包
@@ -2608,7 +2608,7 @@ function mdTable(headers, rows) {
 
 
 /* ---- appsscript ---- */
-const APPS_SCRIPT_SRC = "// 查房卡中繼窗口：只收發「密文」，沒有金鑰解不開；請勿手動改 TOKEN 以外的內容\nvar TOKEN = '__TOKEN__';\nvar SHEET_NAME = 'cards';\nvar MAX_CT = 49000; // 儲存格上限 5 萬字\n\nfunction json_(o) {\n  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);\n}\nfunction sheet_() {\n  var ss = SpreadsheetApp.getActiveSpreadsheet();\n  var sh = ss.getSheetByName(SHEET_NAME);\n  if (!sh) {\n    sh = ss.insertSheet(SHEET_NAME);\n    sh.getRange('A:A').setNumberFormat('@');\n    sh.getRange('D:D').setNumberFormat('@');\n    sh.appendRow(['id', 'updated', 'expires', 'ciphertext']);\n  }\n  return sh;\n}\nfunction purge_(sh, now) {\n  var n = sh.getLastRow();\n  if (n < 2) return;\n  var exp = sh.getRange(2, 3, n - 1, 1).getValues();\n  for (var i = exp.length - 1; i >= 0; i--) {\n    if (+exp[i][0] < now) sh.deleteRow(i + 2);\n  }\n}\nfunction findRow_(sh, id) {\n  var n = sh.getLastRow();\n  if (n < 2) return 0;\n  var ids = sh.getRange(2, 1, n - 1, 1).getValues();\n  for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === id) return i + 2;\n  return 0;\n}\nfunction handle_(q) {\n  var now = Date.now();\n  var sh = sheet_();\n  purge_(sh, now);\n  var n = sh.getLastRow();\n  if (q.op === 'put') {\n    if (!/^c[0-9a-f]{16}$/.test(String(q.id || '')) || typeof q.ct !== 'string' || !q.ct || q.ct.length > MAX_CT) return { ok: false, err: 'bad-input' };\n    var ttl = Math.min(Math.max(+q.ttl || 12, 1), 72);\n    var row = [q.id, now, now + ttl * 3600000, q.ct];\n    var at = findRow_(sh, q.id);\n    if (at) sh.getRange(at, 1, 1, 4).setValues([row]);\n    else sh.appendRow(row);\n    return { ok: true };\n  }\n  if (q.op === 'list') {\n    var rows = n >= 2 ? sh.getRange(2, 1, n - 1, 4).getValues() : [];\n    return { ok: true, rows: rows.map(function (r) { return { id: String(r[0]), ts: +r[1], ct: String(r[3]) }; }) };\n  }\n  if (q.op === 'del') {\n    var d = findRow_(sh, String(q.id || ''));\n    if (d) sh.deleteRow(d);\n    return { ok: true };\n  }\n  if (q.op === 'clear') {\n    if (n >= 2) sh.deleteRows(2, n - 1);\n    return { ok: true };\n  }\n  return { ok: false, err: 'bad-op' };\n}\nfunction run_(q) {\n  if (!q || q.t !== TOKEN) return { ok: false, err: 'auth' };\n  var lock = LockService.getScriptLock();\n  lock.waitLock(15000);\n  try { return handle_(q); } finally { lock.releaseLock(); }\n}\nfunction doPost(e) {\n  var out;\n  try { out = run_(JSON.parse(e.postData.contents)); } catch (err) { out = { ok: false, err: String(err) }; }\n  return json_(out);\n}\n// GET 只提供「檢查網址有沒有部署成功」和備援讀取\nfunction doGet(e) {\n  var p = (e && e.parameter) || {};\n  if (p.op === 'list') return json_(run_({ t: p.t, op: 'list' }));\n  return json_({ ok: true, msg: 'hwh-relay' });\n}\n// 選用：執行一次，每小時自動清掉過期的列（不執行也行，每次呼叫時都會順便清）\nfunction installPurgeTrigger() { ScriptApp.newTrigger('purgeNow').timeBased().everyHours(1).create(); }\nfunction purgeNow() {\n  var lock = LockService.getScriptLock();\n  lock.waitLock(15000);\n  try { purge_(sheet_(), Date.now()); } finally { lock.releaseLock(); }\n}\n";
+const APPS_SCRIPT_SRC = "// 查房卡中繼窗口：只收發「密文」，沒有金鑰解不開；請勿手動改 TOKEN 以外的內容\nvar TOKEN = '__TOKEN__';\nvar SHEET_NAME = 'cards';\nvar MAX_CT = 49000; // 儲存格上限 5 萬字\n\nfunction json_(o) {\n  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);\n}\nfunction sheet_() {\n  var ss = SpreadsheetApp.getActiveSpreadsheet();\n  var sh = ss.getSheetByName(SHEET_NAME);\n  if (!sh) {\n    sh = ss.insertSheet(SHEET_NAME);\n    sh.getRange('A:A').setNumberFormat('@');\n    sh.getRange('D:D').setNumberFormat('@');\n    sh.appendRow(['id', 'updated', 'expires', 'ciphertext']);\n  }\n  return sh;\n}\nfunction purge_(sh, now) {\n  var n = sh.getLastRow();\n  if (n < 2) return;\n  var exp = sh.getRange(2, 3, n - 1, 1).getValues();\n  for (var i = exp.length - 1; i >= 0; i--) {\n    if (+exp[i][0] < now) sh.deleteRow(i + 2);\n  }\n}\nfunction findRow_(sh, id) {\n  var n = sh.getLastRow();\n  if (n < 2) return 0;\n  var ids = sh.getRange(2, 1, n - 1, 1).getValues();\n  for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === id) return i + 2;\n  return 0;\n}\nfunction handle_(q) {\n  var now = Date.now();\n  var sh = sheet_();\n  purge_(sh, now);\n  var n = sh.getLastRow();\n  if (q.op === 'put') {\n    if (!/^c[0-9a-f]{16}$/.test(String(q.id || '')) || typeof q.ct !== 'string' || !q.ct || q.ct.length > MAX_CT) return { ok: false, err: 'bad-input' };\n    var ttl = Math.min(Math.max(+q.ttl || 12, 1), 8760); // 最長 1 年；腳本傳 8760＝留到使用者在手機上刪除\n    var row = [q.id, now, now + ttl * 3600000, q.ct];\n    var at = findRow_(sh, q.id);\n    if (at) sh.getRange(at, 1, 1, 4).setValues([row]);\n    else sh.appendRow(row);\n    return { ok: true };\n  }\n  if (q.op === 'list') {\n    var rows = n >= 2 ? sh.getRange(2, 1, n - 1, 4).getValues() : [];\n    return { ok: true, rows: rows.map(function (r) { return { id: String(r[0]), ts: +r[1], ct: String(r[3]) }; }) };\n  }\n  if (q.op === 'del') {\n    var d = findRow_(sh, String(q.id || ''));\n    if (d) sh.deleteRow(d);\n    return { ok: true };\n  }\n  if (q.op === 'clear') {\n    if (n >= 2) sh.deleteRows(2, n - 1);\n    return { ok: true };\n  }\n  return { ok: false, err: 'bad-op' };\n}\nfunction run_(q) {\n  if (!q || q.t !== TOKEN) return { ok: false, err: 'auth' };\n  var lock = LockService.getScriptLock();\n  lock.waitLock(15000);\n  try { return handle_(q); } finally { lock.releaseLock(); }\n}\nfunction doPost(e) {\n  var out;\n  try { out = run_(JSON.parse(e.postData.contents)); } catch (err) { out = { ok: false, err: String(err) }; }\n  return json_(out);\n}\n// GET 只提供「檢查網址有沒有部署成功」和備援讀取\nfunction doGet(e) {\n  var p = (e && e.parameter) || {};\n  if (p.op === 'list') return json_(run_({ t: p.t, op: 'list' }));\n  return json_({ ok: true, msg: 'hwh-relay' });\n}\n// 選用：執行一次，每小時自動清掉過期的列（不執行也行，每次呼叫時都會順便清）\nfunction installPurgeTrigger() { ScriptApp.newTrigger('purgeNow').timeBased().everyHours(1).create(); }\nfunction purgeNow() {\n  var lock = LockService.getScriptLock();\n  lock.waitLock(15000);\n  try { purge_(sheet_(), Date.now()); } finally { lock.releaseLock(); }\n}\n";
 
 /* ---- nursing ---- */
 /* ===== 護理紀錄 PDF 解析器（純函式，輸入為 pdf.js 的文字項目） =====
@@ -4015,6 +4015,7 @@ function renderCardHTML(card) {
 
 const CLOUD_SALT = 'hwh-cloud-v1';
 const CLOUD_ITER = 200000;
+const CLOUD_KEEP_H = 8760; // 上傳時告訴雲端「留一年」＝實質上不自動刪（舊版 Apps Script 最多只認 72 小時，仍然相容）
 const cEnc = (s) => new TextEncoder().encode(s);
 const cHex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join('');
 
@@ -4071,13 +4072,84 @@ async function cloudPut(cfg, keys, card, ttl, send) {
   if (!r || !r.ok) throw new Error('上傳失敗：' + ((r && r.err) || '無回應'));
   return { id: s.id, bytes: s.ct.length };
 }
+async function cloudRowBytes(keys, row) { // 解開一列 → 明文位元組
+  const u = b64urlToBytes(String(row.ct || ''));
+  if (u.length < 29) throw new Error('密文太短');
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12), additionalData: cEnc(String(row.id)) }, keys.aes, u.slice(12)));
+}
+const MEMO_MAGIC = 'HM1\n';
+const isMemoBytes = (u) => u.length > 8 && u[0] === 0x48 && u[1] === 0x4d && u[2] === 0x31 && u[3] === 0x0a;
 async function cloudPull(cfg, keys, send) {
   const r = await send({ t: cfg.t, op: 'list' });
   if (!r || !r.ok) throw new Error('讀取失敗：' + ((r && r.err) || '無回應'));
-  const cards = [];
+  const cards = []; const chunks = [];
   let bad = 0;
-  for (const row of r.rows || []) { try { cards.push(await cloudOpen(keys, row)); } catch (e) { bad++; } }
-  return { cards, bad, total: (r.rows || []).length };
+  for (const row of r.rows || []) {
+    try {
+      const u = await cloudRowBytes(keys, row);
+      if (isMemoBytes(u)) { // 筆記（打字／手寫）：一份筆記可能拆成好幾列
+        const nl = u.indexOf(0x0a, 4); const h = JSON.parse(new TextDecoder().decode(u.slice(4, nl)));
+        if (h && h.k === 'm' && typeof h.a === 'string' && h.n >= 1 && h.n <= MEMO_MAX_PIECES && h.i >= 0 && h.i < h.n) chunks.push({ h, b: u.slice(nl + 1) }); else bad++;
+        continue;
+      }
+      const card = await unpackCard(bytesToB64url(u));
+      if (!card || card.v !== 1 || !card.a) throw new Error('卡片格式不符');
+      cards.push(card);
+    } catch (e) { bad++; }
+  }
+  return { cards, memos: await memoAssemble(chunks), bad, total: (r.rows || []).length };
+}
+/* ----- 筆記同步：每位病人一份「筆記包」{ a, note:{html,ts}, ink:{strokes,marks,h,ts,cleared} }，壓縮、加密後切成 ≤ 28000 位元組的片段，各存一列 ----- */
+const MEMO_MAX_PIECES = 20;
+const MEMO_PIECE = 28000;
+async function memoAssemble(chunks) {
+  const groups = new Map();
+  for (const c of chunks) { const k = c.h.a + '\n' + c.h.t; const g = groups.get(k) || { a: c.h.a, t: c.h.t, n: c.h.n, parts: new Map() }; g.parts.set(c.h.i, c.b); groups.set(k, g); }
+  const best = {};
+  for (const g of groups.values()) {
+    if (g.parts.size !== g.n) continue; // 還沒傳完（或舊片段殘留）：不採用
+    if (!best[g.a] || g.t > best[g.a].t) best[g.a] = g;
+  }
+  const out = {};
+  for (const [a, g] of Object.entries(best)) {
+    try {
+      let len = 0; for (let i = 0; i < g.n; i++) len += g.parts.get(i).length;
+      const all = new Uint8Array(len); let o = 0; for (let i = 0; i < g.n; i++) { all.set(g.parts.get(i), o); o += g.parts.get(i).length; }
+      const m = await unpackCard(bytesToB64url(all));
+      if (m && m.a === a) out[a] = { note: m.note || null, ink: m.ink || null, n: g.n, t: g.t };
+    } catch (e) { /* 壞掉的就略過 */ }
+  }
+  return out;
+}
+async function memoId(keys, alias, i) {
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', keys.mac, cEnc('memo:' + alias + ':' + i)));
+  return 'c' + cHex(sig.slice(0, 8));
+}
+/* 上傳一位病人的筆記包；prevN＝之前已知的片段數（變少時把多的片段刪掉）。回傳新的片段數 */
+async function cloudPutMemo(cfg, keys, memo, ttl, send, prevN) {
+  const all = b64urlToBytes(await packCard(memo));
+  const n = Math.max(1, Math.ceil(all.length / MEMO_PIECE));
+  if (n > MEMO_MAX_PIECES) throw new Error('這位病人的筆記太大，沒辦法同步（可以先清掉一些手寫）');
+  const t = Date.now();
+  for (let i = 0; i < n; i++) {
+    const id = await memoId(keys, memo.a, i);
+    const head = cEnc(MEMO_MAGIC + JSON.stringify({ k: 'm', a: memo.a, i, n, t }) + '\n');
+    const piece = all.slice(i * MEMO_PIECE, (i + 1) * MEMO_PIECE);
+    const pt = new Uint8Array(head.length + piece.length); pt.set(head); pt.set(piece, head.length);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: cEnc(id) }, keys.aes, pt));
+    const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
+    const r = await send({ t: cfg.t, op: 'put', id, ct: bytesToB64url(out), ttl });
+    if (!r || !r.ok) throw new Error('筆記上傳失敗：' + ((r && r.err) || '無回應'));
+  }
+  for (let i = n; i < (prevN || 0); i++) await send({ t: cfg.t, op: 'del', id: await memoId(keys, memo.a, i) });
+  return n;
+}
+async function cloudDelMemo(cfg, keys, alias, n, send) {
+  for (let i = 0; i < Math.max(1, n || 1); i++) {
+    const r = await send({ t: cfg.t, op: 'del', id: await memoId(keys, alias, i) });
+    if (!r || !r.ok) throw new Error('刪除失敗：' + ((r && r.err) || '無回應'));
+  }
 }
 /* 刪掉這位病人在雲端的那一列（同一床號永遠同一列代號） */
 async function cloudDel(cfg, keys, alias, send) {
@@ -4571,7 +4643,7 @@ async function cloudUpload(alias) {
   const c = cloudCfg();
   if (!cloudReady()) throw new Error('尚未設定雲端傳送');
   const card = buildCard(alias, getData(alias).modules);
-  return cloudPut(c, await cloudKeys(c.p), card, c.ttl, gmSend(c));
+  return cloudPut(c, await cloudKeys(c.p), card, CLOUD_KEEP_H, gmSend(c));
 }
 
 function showCloudOverlay(alias) {
@@ -4582,7 +4654,7 @@ function showCloudOverlay(alias) {
   const say = (t, bad) => { stat.textContent = t; stat.style.color = bad ? 'var(--hi)' : 'var(--tx)'; };
   const sec = (t) => mk('div', 'margin:12px 0 4px;font-weight:600;', t);
 
-  const intro = mk('div', 'font-size:12px;color:var(--tx2);', '卡片在這台電腦先用你的密碼加密，再放進你自己的 Google Sheet；Sheet 上只有看不懂的密文。手機輸入同一組密碼才解得開。過期（預設 12 小時）自動刪除。QR 傳輸不受影響。');
+  const intro = mk('div', 'font-size:12px;color:var(--tx2);', '卡片在這台電腦先用你的密碼加密，再放進你自己的 Google Sheet；Sheet 上只有看不懂的密文。手機輸入同一組密碼才解得開。不會自動刪除，要在手機上按「刪除這位病人」才會一併刪掉雲端那份。QR 傳輸不受影響。');
 
   // 1. 密碼（通關碼由密碼自動推出）
   const keyLine = mk('div', 'font-size:12px;margin-top:4px;');
@@ -4633,13 +4705,9 @@ function showCloudOverlay(alias) {
   });
 
   // 4. 上傳
-  const ttl = mk('select');
-  for (const h of [6, 12, 24, 72]) { const o = mk('option', '', h + ' 小時'); o.value = String(h); ttl.appendChild(o); }
-  ttl.value = String(cloudCfg().ttl);
-  ttl.onchange = () => cloudSet({ ttl: +ttl.value });
   const up = btn('上傳 ' + (alias || '目前病人'), async () => {
     if (!alias) { say('目前沒有病人', true); return; }
-    try { say('加密並上傳中…'); const r = await cloudUpload(alias); say(`已上傳 ${alias}（${r.bytes} 字密文），${cloudCfg().ttl} 小時後自動刪除。手機按「同步」。`); } catch (e) { say(e.message, true); }
+    try { say('加密並上傳中…'); const r = await cloudUpload(alias); say(`已上傳 ${alias}（${r.bytes} 字密文），不會自動刪除（要在手機按「刪除這位病人」）。手機按「同步」。`); } catch (e) { say(e.message, true); }
   });
   const clr = btn('清除雲端全部', async () => {
     if (!cloudReady() || !confirm('刪除雲端 Sheet 上所有卡片密文？')) return;
@@ -4683,7 +4751,7 @@ function showCloudOverlay(alias) {
     sec('2　複製 Apps Script 程式，貼到 Google Sheet 並部署'), row(copy), code,
     sec('3　貼上部署後的 /exec 網址'), url, row(check, reg, unreg),
     sec('4　手機掃一次設定 QR，再輸入同一組密碼'), row(showCfg), qrWrap,
-    sec('5　上傳這位病人'), row(mk('span', 'font-size:12px;', '存活 '), ttl, up, clr), stat);
+    sec('5　上傳這位病人'), row(up, clr), stat);
   const prevClose = ov.onClose;
   ov.onClose = () => { clearTimeout(qrTimer); if (prevClose) prevClose(); };
   refreshKey(); refreshDir();
@@ -5230,14 +5298,17 @@ async function runQueue(ui, alias) {
       q.retried = true; saveQ(q);
       ui.status('檢查子頁是否都抓到…');
       const SUB = Object.fromEntries(Object.entries({ orders: '檢查驗醫囑', treat: '治療處置', meds: '住院處方', notes: '病程紀錄' }).filter(([k]) => runOn(k)));
-      // 四個子頁都到齊就立刻結束，最多等 12 秒
-      await waitFor(() => Object.keys(SUB).every((k) => getData(alias).modules[k]), 12000, 500);
-      const miss = Object.keys(SUB).filter((k) => !getData(alias).modules[k]);
+      // 以「這一次收集開始之後」為準：子頁抓到新資料，或子頁已經回報了錯誤，都算「有結果」，不必再等；每 0.2 秒看一次，全部有結果就立刻結束
+      const runTs = (GM_getValue('hwh:run', null) || { ts: 0 }).ts;
+      const settled = (k) => { const m = getData(alias).modules[k]; if (m && m.ts >= runTs) return true; const e = GM_getValue('hwh:err:' + ERR_ROUTE[k], null); return !!(e && e.t >= runTs); };
+      await waitFor(() => Object.keys(SUB).every(settled), 12000, 200);
+      // 還是完全沒消息的子頁（沒抓到、也沒回報錯誤，多半是分頁沒開出來）才補點一次，然後只等這幾個，到了就結束
+      const miss = Object.keys(SUB).filter((k) => !settled(k));
       for (const k of miss) {
         const b = [...document.querySelectorAll('input[type=button],input[type=submit]')].find((x) => norm(x.value) === SUB[k] && x.closest('form'));
-        if (b) { markSub(SUB[k]); try { safeClick(b, SUB[k]); } catch (e) { /* 略過 */ } ui.status('補抓：' + SUB[k]); await sleep(4000); }
+        if (b) { markSub(SUB[k]); try { safeClick(b, SUB[k]); } catch (e) { /* 略過 */ } ui.status('補抓：' + SUB[k]); await sleep(800); }
       }
-      if (miss.length) await sleep(10000);
+      if (miss.length) await waitFor(() => miss.every(settled), 15000, 200);
       continue;
     }
     if (!step) { clearQ(); ui.status('收集完成' + (q.failed && q.failed.length ? '；略過：' + q.failed.join('、') : '') + '\n' + (ui.nisMsg || '') + (runOn('nursing') || runOn('nis') ? 'NIS 的 I/O 與護理紀錄結果請看 NIS 視窗面板。' : '')); if (!(await batchFinish(ui, alias))) await autoSend(ui, alias); return; }
@@ -5365,10 +5436,16 @@ async function sendToPhone(ui, alias) {
     if (!cloudReady()) { ui.status('尚未設定雲端傳送，請先完成設定'); showCloudOverlay(alias); return; }
     ui.status('加密並上傳中…');
     await cloudUpload(alias);
-    ui.status(`已上傳 ${alias}（加密），${cloudCfg().ttl} 小時後自動刪除；手機按「同步」`);
+    ui.status(`已上傳 ${alias}（加密），不會自動刪除（手機上按「刪除這位病人」才會刪）；手機按「同步」`);
   } else {
     await showQrOverlay(alias);
   }
+}
+/* NIS 那兩項（護理紀錄、I/O）這一次收集「有結果了」：都抓到新資料，或 NIS 視窗已經回報失敗（不用再空等到逾時） */
+function nisSettled(alias, run, need) {
+  if (need.every((k) => { const m = getData(alias).modules[k]; return m && m.ts >= run.ts; })) return true;
+  const e = GM_getValue('hwh:err:nis', null);
+  return !!(e && e.t >= run.ts && Date.now() - e.t > 15000); // 失敗之後 15 秒內 NIS 視窗都沒有新動靜，才當作真的失敗（失敗後它還可能繼續抓別項）
 }
 /* 收集完自動傳送：等 NIS 那兩項（護理紀錄、I/O）也寫進來（最多 90 秒）再傳；同一次收集只傳一次 */
 async function autoSend(ui, alias) {
@@ -5377,7 +5454,7 @@ async function autoSend(ui, alias) {
   if (!run || GM_getValue('hwh:xferDone', 0) === run.ts) return;
   const need = ['nursing', 'nis'].filter((k) => run.on[k] !== false);
   ui.status((ui.statusText() || '') + '\n等 NIS 資料後自動傳送…');
-  await waitFor(() => need.every((k) => { const m = getData(alias).modules[k]; return m && m.ts >= run.ts; }), 90000, 1000);
+  await waitFor(() => nisSettled(alias, run, need), 90000, 400);
   GM_setValue('hwh:xferDone', run.ts);
   try { await sendToPhone(ui, alias); } catch (e) { ui.status('自動傳送失敗：' + (e && e.message ? e.message : e)); }
 }
@@ -5520,7 +5597,7 @@ async function batchFinish(ui, alias) { // runQueue 結束時呼叫：等 NIS �
   const need = ['nursing', 'nis'].filter((k) => run.on[k] !== false);
   const t0 = Date.now();
   const blocked = () => GM_getValue('hwh:autoNis', 0) && Date.now() - GM_getValue('hwh:autoNis', 0) > 12000;
-  if (need.length) await waitFor(() => need.every((k) => { const m = getData(alias).modules[k]; return m && m.ts >= run.ts; }) || blocked(), 90000, 1000);
+  if (need.length) await waitFor(() => nisSettled(alias, run, need) || blocked(), 90000, 400);
   const miss = need.filter((k) => { const m = getData(alias).modules[k]; return !(m && m.ts >= run.ts); });
   void t0;
   await batchAdvance(ui, alias, true, miss.length ? '已收集（NIS 未取得：' + (blocked() ? '彈出視窗被擋，請先允許此網站的彈出視窗' : '逾時') + '）' : 'ok');

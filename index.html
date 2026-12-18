@@ -10860,6 +10860,7 @@ function delHTML() {
    紙是一張可往下延伸的長紙：寫到快到底會自動加長；手指上下滑就是捲動。不會自動清除，刪除病人時一併刪除。 */
 const INK_COL = ['#161616', '#d6342c', '#1d5fd0'];
 const INK_W = [0.0016, 0.0034, 0.0072]; // 筆寬（相對於紙寬）
+const BUILD = '12/18-b'; // 診斷畫面會顯示，用來確認 iPad 開的是不是最新版
 const QS = new URLSearchParams(location.search); // 診斷用開關：?diag&noredraw（抬筆不重畫）&dpr1（畫布用 1 倍解析度）&nolive（寫字當中不即時畫，抬筆才畫）
 const PAPER_W = 420; // 紙的固定寬度（邏輯 px）：打字層照這個寬度換行，手寫座標也以它為準；視窗大小只改「縮放」，所以文字與手寫永遠對得齊
 const INK_H0 = 13000; // 初始紙高（紙寬的 1.3 倍；座標單位＝紙寬的萬分之一）
@@ -11070,6 +11071,7 @@ function inkDown(e) {
   ink.drawing = true; ink.changed = false;
   const pt = inkPt(e);
   if (ink.tool === 'eraser') { inkErase(pt); return; }
+  paperDayMark(pt[1] / 10000 * PAPER_W); // 今天第一次寫字：在這裡放日期行
   ink.cur = { c: ink.color, w: INK_W[ink.wi], pts: [pt] };
   d.strokes.push(ink.cur);
   ink.changed = true;
@@ -11135,7 +11137,7 @@ function inkAction(a) {
   const [k, val] = a.split(':');
   if (k === 'open') { if (isPhone()) { noteOpen(); return; } ui.open = true; inkDockApply(); return; }
   if (k === 'close') { paperTrim(); noteSave(); noteAlias = null; ui.open = false; inkDockApply(); render(); return; }
-  if (k === 'mode') { tabMode = tabMode === 'w' ? 't' : 'w'; paperMode(tabMode); if (tabMode === 't') noteCaretEnd(); else $('#ned').blur(); $('#inkdays').hidden = true; return; } // 平板：同一張紙，在「打字」與「手寫」之間切換
+  if (k === 'mode') { tabMode = tabMode === 'w' ? 't' : 'w'; paperMode(tabMode); if (tabMode === 't') { paperDayMark('end'); inkLayout(); noteCaretEnd(); } else { paperTrim(); $('#ned').blur(); inkLayout(); } $('#inkdays').hidden = true; return; } // 平板：同一張紙，在「打字」與「手寫」之間切換
   if (!curAlias || !state.cards[curAlias]) return;
   const d = inkOf(curAlias);
   if (k === 't') { ink.tool = val; inkBar(); }
@@ -11238,13 +11240,17 @@ if (ink.cv) {
   ink.cv.addEventListener('dblclick', (e) => e.preventDefault());
   ink.cv.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
 }
-document.addEventListener('mousedown', (e) => {
-  if (!ink.cv || e.target !== ink.cv || e.button > 0 || ink.tool !== 'pen' || !curAlias || ink.drawing) return;
+window.addEventListener('mousedown', (e) => {
+  if (!ink.cv || e.button > 0 || ink.tool !== 'pen' || !curAlias || ink.drawing || !$('#paper').classList.contains('pw') || $('#inkdock').hidden) return;
+  if (e.target.closest && e.target.closest('button,.rz,#inkhead,#inkdays')) return;
+  const r = ink.cv.getBoundingClientRect(); const wr = $('#inkwrap').getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < Math.max(r.top, wr.top) || e.clientY > Math.min(r.bottom, wr.bottom)) return;
   if (ink.lastPT === 'touch' || performance.now() - (ink.lastDownT || 0) < 250) return; // 手指，或剛剛已經有 pointerdown：不補
   e.preventDefault();
   const d = inkOf(curAlias); const pt = inkPt(e); const s = { c: ink.color, w: INK_W[ink.wi], pts: [pt] };
-  d.strokes.push(s); inkDrawStroke(ink.ctx, s); inkGrow(d, pt[1]); d.ts = Date.now(); ink.wrote = true; inkSaveSoon();
-});
+  paperDayMark(pt[1] / 10000 * PAPER_W);
+  d.strokes.push(s); inkDrawStroke(ink.ctx, s); inkGrow(d, pt[1]); d.ts = Date.now(); ink.wrote = true; ink.rescued = (ink.rescued || 0) + 1; inkSaveSoon();
+}, true);
 $('#inkfab').onclick = () => inkAction('open');
 window.addEventListener('resize', () => { if (!ink.drawing) { inkDockApply(); if (!$('#notes').hidden) inkLayout(); } noteFit(); });
 
@@ -11472,7 +11478,7 @@ async function memoSyncStep(remote, keys) { // 先套用較新的雲端筆記，
     const rn = rm && rm.note && typeof rm.note.html === 'string' ? { html: noteClean(rm.note.html), ts: +rm.note.ts || 0 } : null;
     const ln = state.notes[a];
     if (rn && rn.ts > noteTs(ln)) { if (a !== noteAlias) { state.notes[a] = rn; res.applied++; } }
-    else if (ln && noteTs(ln) > (rn ? rn.ts : 0) && !(noteEmpty(ln.html) && !rn)) up = true;
+    else if (ln && noteTs(ln) > (rn ? rn.ts : 0) && !(noteEmpty(ln.html) && !rn && !(state.ink[a] && state.ink[a].strokes.length))) up = true;
     const rk = rm && rm.ink ? inkClean(rm.ink) : null;
     const lk = state.ink[a];
     if (rk && inkTs(rk) > inkTs(lk)) { if (!(ink.drawing && a === curAlias)) { state.ink[a] = rk; res.applied++; } }
@@ -11570,8 +11576,9 @@ function noteSave() {
   if (html.length > NOTE_MAX) { toast('筆記太長，這次沒有儲存（請刪減一些）'); return; }
   if (!state.notes) state.notes = {};
   const had = state.notes[noteAlias];
-  if (!(had && had.html === html) && !(!had && noteEmpty(html))) { // 內容真的有變才更新時間（同步靠它比新舊）
-    if (noteEmpty(html)) state.notes[noteAlias] = { html: '', ts: Date.now() }; // 清空也要留一筆「空的」，才能同步給其他裝置
+  const kk = (state.ink || {})[noteAlias]; const emp = noteEmpty(html) && !(kk && kk.strokes.length && /class="dl"/.test(html)); // 只有日期行、但有手寫：日期行要留著（不然重開又會重新加、位置跑掉）
+  if (!(had && had.html === html) && !(!had && emp)) { // 內容真的有變才更新時間（同步靠它比新舊）
+    if (emp) state.notes[noteAlias] = { html: '', ts: Date.now() }; // 清空也要留一筆「空的」，才能同步給其他裝置
     else state.notes[noteAlias] = { html, ts: Date.now() };
     memoSoon();
   }
@@ -11595,35 +11602,45 @@ function noteFit() {
   document.body.style.setProperty('--npad', (Math.round(noteBaseH * 0.5) + 12) + 'px');
   $('#nhint').textContent = kb ? '▼ 點這裡收起鍵盤' : '▲ 點輸入框開鍵盤';
 }
+function paperEnsureLine() { // 最後一塊是日期行（或沒有內容）時，後面補一個空行，才有地方打字、字不會打進日期行裡
+  const ed = $('#ned'); const l = ed.lastChild;
+  if (!l || (l.classList && l.classList.contains('dl'))) ed.appendChild(blankLine());
+}
 function noteCaretEnd() {
-  const ed = $('#ned'); ed.focus();
+  const ed = $('#ned'); paperEnsureLine(); ed.focus();
   const r = document.createRange(); r.selectNodeContents(ed); r.collapse(false);
   const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
 }
 const blankLine = () => { const n = document.createElement('div'); n.appendChild(document.createElement('br')); return n; };
-function paperLoad() { // 把這位病人的打字筆記放到紙上；今天還沒有日期行就加一條（紙必須已經顯示出來，才量得到位置）
+function paperLoad() { // 把這位病人的打字筆記放到紙上（日期行不在這裡加：今天第一次真的寫字／打字時才加）
   noteAlias = curAlias;
   const ed = $('#ned'); const n = noteOf(noteAlias);
   ed.innerHTML = n ? noteClean(n.html) : '';
   ink.wrote = false;
-  const today = ymd(new Date());
-  const dls = ed.querySelectorAll('.dl'); const last = dls.length ? dls[dls.length - 1].getAttribute('data-d') : '';
-  if (last !== today) { // 今天第一次打開：加一條日期行（如果今天沒寫任何字，關閉時會自動拿掉）
-    const dl = document.createElement('div'); dl.className = 'dl'; dl.setAttribute('data-d', today); dl.textContent = mdw(new Date());
-    ed.append(dl, blankLine());
-    const d = inkOf(noteAlias);
-    if (d.strokes.length) { // 已經有手寫：日期行推到最後一筆的下面，今天寫的字才會在日期行下方
-      const need = inkMaxY(d) + 700; let g = 0;
-      while (g++ < 150 && dl.offsetTop / PAPER_W * 10000 < need) ed.insertBefore(blankLine(), dl);
+}
+function paperDayMark(yPx) { // 今天的日期行：一天只出現一次，在「今天第一次寫字／打字」的地方。yPx＝筆落下的位置（紙上邏輯 px）；'end'＝打開打字筆記時放在最後面
+  if (!noteAlias || noteAlias !== curAlias) return;
+  const ed = $('#ned'); const today = ymd(new Date());
+  if (ed.querySelector(`.dl[data-d="${today}"]`)) { if (yPx === 'end') paperEnsureLine(); return; }
+  const dl = document.createElement('div'); dl.className = 'dl'; dl.setAttribute('data-d', today); dl.textContent = mdw(new Date());
+  if (yPx === 'end') { ed.appendChild(dl); ed.appendChild(blankLine()); // 打開打字：日期行放在最後面，下面一個空行給你打字（如果今天什麼都沒打，關閉時會自動拿掉）
+  } else {
+    const target = Array.from(ed.children).find((k) => k.offsetTop + k.offsetHeight / 2 >= yPx);
+    if (target) ed.insertBefore(dl, target);
+    else { // 筆落在文字下方：補空行，把日期行推到落筆處上方
+      let g = 0; while (g++ < 300 && ed.offsetHeight + 34 < yPx) ed.appendChild(blankLine());
+      ed.appendChild(dl); ed.appendChild(blankLine());
     }
   }
+  paperFit(); noteSaveSoon();
 }
-function paperTrim() { // 拿掉結尾沒打字的空行；今天什麼都沒寫（沒打字、沒手寫）的話連日期行也拿掉
-  const ed = $('#ned');
+function paperTrim() { // 拿掉結尾沒打字的空行；今天什麼都沒寫（沒打字、沒手寫）的話，連剛加的日期行也拿掉
+  const ed = $('#ned'); const today = ymd(new Date());
   const emptyBlk = (e) => e.nodeType === 1 && !e.textContent.trim() && !e.querySelector('li,img');
   const strip = () => { while (ed.lastChild && (emptyBlk(ed.lastChild) || (ed.lastChild.nodeType === 3 && !ed.lastChild.nodeValue.trim()))) ed.lastChild.remove(); };
   strip();
-  if (!ink.wrote && ed.lastChild && ed.lastChild.classList && ed.lastChild.classList.contains('dl')) { ed.lastChild.remove(); strip(); }
+  const l = ed.lastChild;
+  if (!ink.wrote && l && l.classList && l.classList.contains('dl') && l.getAttribute('data-d') === today) { l.remove(); strip(); }
 }
 function noteOpen() { // 手機：下半螢幕的筆記面板（紙＝文字層＋手寫層；手機打字，手寫只能看）
   if (!curAlias || !state.cards[curAlias]) return;
@@ -11632,7 +11649,7 @@ function noteOpen() { // 手機：下半螢幕的筆記面板（紙＝文字層�
   $('#ntitle').textContent = '筆記 · ' + curAlias;
   noteBaseH = 0; $('#notes').hidden = false; document.body.classList.add('notes-open');
   noteFit(); noteBarState();
-  paperLoad();
+  paperLoad(); paperDayMark('end');
   inkLayout();
   paperScrollToday();
   const n = noteOf(curAlias);
@@ -11955,7 +11972,7 @@ if (/[?&]diag\b/.test(location.search)) (() => {
   const report = () => {
     const a = ink.cv && curAlias ? inkOf(curAlias) : null; const pts = a ? a.strokes.reduce((n, s) => n + s.pts.length, 0) : 0;
     const g = D.gaps;
-    return [`時間 ${Math.round((Date.now() - D.t0) / 1000)} 秒　${navigator.userAgent.replace(/\(.*?\)/, '').slice(0, 60)}`,
+    return [`版本 ${BUILD}　補點 ${ink.rescued || 0}　時間 ${Math.round((Date.now() - D.t0) / 1000)} 秒　${navigator.userAgent.replace(/\(.*?\)/, '').slice(0, 60)}`,
       `落筆 ${JSON.stringify(D.down)}　抬筆 ${D.up}　被系統取消 ${JSON.stringify(D.cancel)}`,
       `落筆後有變成筆畫 ${D.made}　沒變成筆畫 ${D.lost.length}${D.lost.length ? '　原因 ' + JSON.stringify(D.lost.slice(-6)) : ''}`,
       `落筆間隔(ms) 最小 ${g.length ? Math.min(...g) : '-'} 中位 ${med(g)} 　<150ms 的有 ${g.filter((x) => x < 150).length} 次`,

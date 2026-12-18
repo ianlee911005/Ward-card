@@ -11918,5 +11918,62 @@ curAlias = state.cards[state.cur] ? state.cur : null;
 render();
 renderCloudUi();
 if (cloud && cloud.p) syncNow(false);
+
+/* ---------- 診斷模式（網址最後加 ?diag）：記錄筆的事件有沒有被收到、有沒有被系統取消、畫面有沒有卡住，可一鍵複製結果 ---------- */
+if (/[?&]diag\b/.test(location.search)) (() => {
+  const D = { down: {}, up: 0, cancel: {}, moves: 0, coal: 0, lostcap: 0, made: 0, lost: [], gaps: [], hd: { down: 0, move: 0, up: 0 }, lag: 0, long: 0, frames: 0, saves: 0, saveMax: 0, t0: Date.now(), touchstart: 0, ctx: 0, sel: 0 };
+  let lastUp = 0; const T = {};
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:99;background:rgba(0,0,0,.82);color:#9f9;font:11px/1.35 monospace;padding:6px 8px;border-radius:8px;max-width:46vw;white-space:pre-wrap;pointer-events:auto;touch-action:manipulation';
+  const info = document.createElement('div'); const bt = document.createElement('button'); bt.textContent = '複製結果'; bt.style.cssText = 'margin:4px 6px 0 0;padding:6px 10px';
+  const rs = document.createElement('button'); rs.textContent = '歸零'; rs.style.cssText = 'margin-top:4px;padding:6px 10px';
+  const ta = document.createElement('textarea'); ta.style.cssText = 'display:none;width:44vw;height:90px;font:10px monospace;margin-top:4px'; ta.readOnly = true;
+  box.append(info, bt, rs, ta); document.body.appendChild(box);
+  const med = (a) => (a.length ? a.slice().sort((x, y) => x - y)[a.length >> 1] : 0);
+  const report = () => {
+    const a = ink.cv && curAlias ? inkOf(curAlias) : null; const pts = a ? a.strokes.reduce((n, s) => n + s.pts.length, 0) : 0;
+    const g = D.gaps;
+    return [`時間 ${Math.round((Date.now() - D.t0) / 1000)} 秒　${navigator.userAgent.replace(/\(.*?\)/, '').slice(0, 60)}`,
+      `落筆 ${JSON.stringify(D.down)}　抬筆 ${D.up}　被系統取消 ${JSON.stringify(D.cancel)}`,
+      `落筆後有變成筆畫 ${D.made}　沒變成筆畫 ${D.lost.length}${D.lost.length ? '　原因 ' + JSON.stringify(D.lost.slice(-6)) : ''}`,
+      `落筆間隔(ms) 最小 ${g.length ? Math.min(...g) : '-'} 中位 ${med(g)} 　<150ms 的有 ${g.filter((x) => x < 150).length} 次`,
+      `移動事件 ${D.moves}（合併 ${D.coal}）　目前病人 筆畫 ${a ? a.strokes.length : '-'}　點 ${pts}　畫布 ${ink.cv ? ink.cv.width + 'x' + ink.cv.height : '-'}`,
+      `事件處理耗時(ms) 落筆 ${D.hd.down.toFixed(1)}　移動 ${D.hd.move.toFixed(1)}　抬筆 ${D.hd.up.toFixed(1)}（各取最大）`,
+      `畫面卡頓：最長 ${Math.round(D.lag)} ms　超過 50ms 的 ${D.long} 次 / ${D.frames} 格`,
+      `存檔 ${D.saves} 次　最久 ${D.saveMax.toFixed(0)} ms　　失去捕捉 ${D.lostcap}　觸控事件 ${D.touchstart}　長按選單 ${D.ctx}　選取 ${D.sel}`].join('\n');
+  };
+  const show = () => { info.textContent = report(); };
+  setInterval(show, 500);
+  bt.onclick = async () => { const t = report(); ta.value = t; ta.style.display = 'block'; ta.select(); try { await navigator.clipboard.writeText(t); bt.textContent = '已複製'; } catch (e) { bt.textContent = '請手動全選複製'; } setTimeout(() => { bt.textContent = '複製結果'; }, 1500); };
+  rs.onclick = () => { Object.assign(D, { down: {}, up: 0, cancel: {}, moves: 0, coal: 0, lostcap: 0, made: 0, lost: [], gaps: [], hd: { down: 0, move: 0, up: 0 }, lag: 0, long: 0, frames: 0, saves: 0, saveMax: 0, t0: Date.now(), touchstart: 0, ctx: 0, sel: 0 }); };
+  const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { const a = performance.now(); try { return o.call(this, k, v); } finally { if (k === 'hwv:v1') { D.saves++; D.saveMax = Math.max(D.saveMax, performance.now() - a); } } };
+  let last = performance.now(); // 畫面是否卡住：每格間隔超過 50ms 算卡頓
+  const raf = () => { const n = performance.now(); D.frames++; if (n - last > 50) { D.long++; } D.lag = Math.max(D.lag, n - last); last = n; requestAnimationFrame(raf); }; requestAnimationFrame(raf);
+  const inBox = (e) => box.contains(e.target);
+  const cap = (k) => (e) => { if (inBox(e)) return; T[k] = performance.now(); };
+  const end = (k) => () => { if (T[k]) { D.hd[k] = Math.max(D.hd[k], performance.now() - T[k]); T[k] = 0; } };
+  window.addEventListener('pointerdown', (e) => {
+    if (inBox(e)) return;
+    T.down = performance.now();
+    D.down[e.pointerType] = (D.down[e.pointerType] || 0) + 1;
+    if (lastUp) D.gaps.push(Math.round(e.timeStamp - lastUp));
+    const before = curAlias ? inkOf(curAlias).strokes.length : 0; const tg = e.target && (e.target.id || e.target.tagName);
+    setTimeout(() => {
+      const now = curAlias ? inkOf(curAlias).strokes.length : 0;
+      if (now > before) D.made++; else if (ink.tool === 'pen' && !$('#inkdock').hidden) D.lost.push(`${e.pointerType}@${tg}${e.defaultPrevented ? '' : '(未攔截)'}`);
+    }, 0);
+  }, true);
+  window.addEventListener('pointerdown', end('down'));
+  window.addEventListener('pointermove', (e) => { if (inBox(e)) return; T.move = performance.now(); D.moves++; if (e.getCoalescedEvents) D.coal += e.getCoalescedEvents().length; }, true);
+  window.addEventListener('pointermove', end('move'));
+  window.addEventListener('pointerup', (e) => { if (inBox(e)) return; T.up = performance.now(); D.up++; lastUp = e.timeStamp; }, true);
+  window.addEventListener('pointerup', end('up'));
+  window.addEventListener('pointercancel', (e) => { D.cancel[e.pointerType] = (D.cancel[e.pointerType] || 0) + 1; lastUp = e.timeStamp; }, true);
+  window.addEventListener('lostpointercapture', () => { D.lostcap++; }, true);
+  window.addEventListener('touchstart', () => { D.touchstart++; }, { capture: true, passive: true });
+  window.addEventListener('contextmenu', () => { D.ctx++; }, true);
+  document.addEventListener('selectionchange', () => { D.sel++; });
+  show();
+})();
 </script>
 </body></html>

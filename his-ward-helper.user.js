@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         查房小幫手 (HIS 唯讀擷取)
 // @namespace    his-ward-helper
-// @version      0.9.12
+// @version      0.9.14
 // @updateURL    https://raw.githubusercontent.com/ianlee911005/Ward-card/main/his-ward-helper.user.js
 // @downloadURL  https://raw.githubusercontent.com/ianlee911005/Ward-card/main/his-ward-helper.user.js
 // @description  唯讀擷取病人資料（TPR、檢驗、NIS I/O、護理紀錄24h等），本機去識別化後整理成給 Claude 的資料包
@@ -2332,7 +2332,7 @@ async function waitFor(fn, timeout = 8000, step = 200) {
 }
 
 /* 等到內容「穩定」（簽名連續 quiet 毫秒沒變）才回傳，避免抓到還沒填完資料的空殼 */
-async function waitStable(sigFn, quiet = 1500, timeout = 15000, step = 300) {
+async function waitStable(sigFn, quiet = 1000, timeout = 15000, step = 300) {
   const t0 = Date.now();
   let last = null;
   let since = Date.now();
@@ -3011,6 +3011,7 @@ function parseTreatments(doc) {
   const items = rows
     .map((r, k) => ({ r, tr: dataTr[k] }))
     .filter(({ r }) => r[iN] && r[iN] !== '處置名稱')
+    .filter(({ r, tr }) => !/^\s*on\s+(?:vs\s+)?service\b/i.test(nameOf(tr, r[iN]))) // 「on service」「on vs service」是值班／主治告知，不是處置，不抓
     .map(({ r, tr }) => ({
       date: j('生效/建立日期') >= 0 ? r[j('生效/建立日期')].replace(/(\d{4}-\d{2}-\d{2})(\d{2}:\d{2}:\d{2})/, '$1 $2') : '',
       name: nameOf(tr, r[iN]),
@@ -3197,6 +3198,18 @@ function parseAdmitStart(doc) {
   const r = rows.find((x) => /住院中/.test(x[0])) || rows[0];
   const m = r && /^(\d{4})(\d{2})(\d{2})\s+(\d{2})(\d{2})/.exec(r[0]);
   return m ? `${m[1]}/${m[2]}/${m[3]} ${m[4]}:${m[5]}` : null;
+}
+
+/* 本次住院的科別（首頁就診紀錄 #pvlist 第三欄，和 parseAdmitStart 選同一列）：「TS」→ TS；「胸腔外科(TS)」→ TS；沒有就 null */
+function parseAdmitDept(doc) {
+  const t = doc.querySelector('#pvlist');
+  if (!t) return null;
+  const rows = [...t.rows].map((tr) => [...tr.cells].map((c) => norm(c.textContent))).filter((r) => r[1] === '住院');
+  const r = rows.find((x) => /住院中/.test(x[0])) || rows[0];
+  const c = r && r[2];
+  if (!c) return null;
+  const m = /\(([A-Za-z0-9]{1,8})\)\s*$/.exec(c);
+  return (m ? m[1] : c.split(/[\s\/]/)[0]).slice(0, 8) || null;
 }
 
 /* 首頁（#tabs-1）的「[住院註記提示]」方框：一行一條（1. 2. 3. …，行與行用 <br> 隔開）。回傳文字或 null */
@@ -4370,6 +4383,7 @@ function buildCard(alias, M, now) {
   }
   if (M.hw && M.hw.rows && M.hw.rows.length) { const r = M.hw.rows[M.hw.rows.length - 1]; card.hw = [cNum(r.h), cNum(r.w), cNum(r.bmi), cNum(r.bsa), (r.t || '').slice(0, 10)]; }
   if (M.hint && M.hint.text) card.hn = cutNL(M.hint.text, 1500);
+  if (M.admit && M.admit.dept) card.dp = cut(M.admit.dept, 8); // 住院科別
   if (M.treat) {
     card.dx = (M.treat.diagnoses || []).slice(0, 12).map((x) => cut(x, 300));
     card.al = (M.treat.allergies || []).slice(0, 8).map((x) => cut(x, 200));
@@ -4991,6 +5005,15 @@ async function copyText(text) {
 /* ===================== EMR 病人頁（web9） ===================== */
 /* 腳本自己點開的子分頁（醫囑／處置／處方／病程）才讀、讀完才關：點之前先留下記號，新分頁載入時比對。使用者自己開的分頁不讀也不關。 */
 const SUB_ROUTE = { 檢查驗醫囑: 'orders', 治療處置: 'treat', 住院處方: 'meds', 病程紀錄: 'notes' };
+const finMark = (k) => GM_setValue('hwh:fin:' + k, Date.now()); // 這一項「處理完了」的記號（成功、失敗、沒資料都寫）：主頁看到記號就不必再空等
+/* 計時：從按「收集」起算各段完成的秒數，收集完顯示在狀態列，方便找出哪一段慢 */
+function timingLine() {
+  const run = GM_getValue('hwh:run', null);
+  if (!run) return '';
+  const s = (v) => (v && v >= run.ts ? ((v - run.ts) / 1000).toFixed(1) : '–');
+  const f = (k) => s(GM_getValue('hwh:fin:' + k, 0));
+  return `計時（秒，從按收集起算）：主頁 ${s(GM_getValue('hwh:t:main', 0))}｜子頁 醫囑 ${f('orders')}／處置 ${f('treat')}／處方 ${f('meds')}／病程 ${f('notes')}（全部 ${s(GM_getValue('hwh:t:subs', 0))}）｜NIS 護理 ${f('nursing')}／紀錄整合 ${f('nis')}`;
+}
 const markSub = (label) => { const r = SUB_ROUTE[label]; if (r) GM_setValue('hwh:sub:' + r, Date.now()); };
 const menuLink = (text) => [...document.querySelectorAll('#menu a')].find((a) => norm(a.textContent).replace(/»$/, '').trim() === text);
 
@@ -5296,22 +5319,38 @@ async function runQueue(ui, alias) {
     const step = steps.find((s) => s.id === q.order[q.i]);
     if (!step && !q.retried) {
       q.retried = true; saveQ(q);
+      GM_setValue('hwh:t:main', Date.now());
       ui.status('檢查子頁是否都抓到…');
       const SUB = Object.fromEntries(Object.entries({ orders: '檢查驗醫囑', treat: '治療處置', meds: '住院處方', notes: '病程紀錄' }).filter(([k]) => runOn(k)));
-      // 以「這一次收集開始之後」為準：子頁抓到新資料，或子頁已經回報了錯誤，都算「有結果」，不必再等；每 0.2 秒看一次，全部有結果就立刻結束
+      // 子頁「有結果」＝抓到新資料、回報了錯誤、或寫了「處理完了」記號；全部有結果就立刻結束（每 0.2 秒看一次）。
+      // 子頁開出來之後會留下「已開始」記號：沒開始的子頁（分頁沒開出來）超過 8 秒就立刻補點一次，再 8 秒還是沒開就放棄；已開始的最多等 35 秒（它自己有逾時）。整段最多 45 秒。
       const runTs = (GM_getValue('hwh:run', null) || { ts: 0 }).ts;
-      const settled = (k) => { const m = getData(alias).modules[k]; if (m && m.ts >= runTs) return true; const e = GM_getValue('hwh:err:' + ERR_ROUTE[k], null); return !!(e && e.t >= runTs); };
-      await waitFor(() => Object.keys(SUB).every(settled), 12000, 200);
-      // 還是完全沒消息的子頁（沒抓到、也沒回報錯誤，多半是分頁沒開出來）才補點一次，然後只等這幾個，到了就結束
-      const miss = Object.keys(SUB).filter((k) => !settled(k));
-      for (const k of miss) {
-        const b = [...document.querySelectorAll('input[type=button],input[type=submit]')].find((x) => norm(x.value) === SUB[k] && x.closest('form'));
-        if (b) { markSub(SUB[k]); try { safeClick(b, SUB[k]); } catch (e) { /* 略過 */ } ui.status('補抓：' + SUB[k]); await sleep(800); }
+      const settled = (k) => { const m = getData(alias).modules[k]; if (m && m.ts >= runTs) return true; if (GM_getValue('hwh:fin:' + k, 0) >= runTs) return true; const e = GM_getValue('hwh:err:' + ERR_ROUTE[k], null); return !!(e && e.t >= runTs); };
+      const startedAt = (k) => { const v = GM_getValue('hwh:subStart:' + k, 0); return v >= runTs ? v : 0; };
+      const reclicked = new Set(); const gaveUp = new Set();
+      const t0 = Date.now();
+      for (;;) {
+        const pend = Object.keys(SUB).filter((k) => !settled(k) && !gaveUp.has(k));
+        if (!pend.length || Date.now() - t0 > 45000) break;
+        for (const k of pend) {
+          const st = startedAt(k);
+          if (st) { if (Date.now() - st > 35000) gaveUp.add(k); continue; }
+          const ca = GM_getValue('hwh:sub:' + k, 0) || t0;
+          if (Date.now() - ca <= 8000) continue;
+          if (!reclicked.has(k)) {
+            reclicked.add(k);
+            const b = [...document.querySelectorAll('input[type=button],input[type=submit]')].find((x) => norm(x.value) === SUB[k] && x.closest('form'));
+            if (b) { markSub(SUB[k]); try { safeClick(b, SUB[k]); } catch (e) { /* 略過 */ } ui.status('補抓：' + SUB[k]); } else gaveUp.add(k);
+          } else gaveUp.add(k);
+        }
+        await sleep(200);
       }
-      if (miss.length) await waitFor(() => miss.every(settled), 15000, 200);
+      const miss = Object.keys(SUB).filter((k) => !settled(k));
+      if (miss.length) { q = loadQ() || q; q.failed = (q.failed || []).concat(miss.map((k) => SUB[k] + '（沒抓到）')); saveQ(q); }
+      GM_setValue('hwh:t:subs', Date.now());
       continue;
     }
-    if (!step) { clearQ(); ui.status('收集完成' + (q.failed && q.failed.length ? '；略過：' + q.failed.join('、') : '') + '\n' + (ui.nisMsg || '') + (runOn('nursing') || runOn('nis') ? 'NIS 的 I/O 與護理紀錄結果請看 NIS 視窗面板。' : '')); if (!(await batchFinish(ui, alias))) await autoSend(ui, alias); return; }
+    if (!step) { clearQ(); ui.status('收集完成' + (q.failed && q.failed.length ? '；略過：' + q.failed.join('、') : '') + '\n' + (ui.nisMsg || '') + (runOn('nursing') || runOn('nis') ? 'NIS 的 I/O 與護理紀錄結果請看 NIS 視窗面板。' : '') + '\n' + timingLine()); if (!(await batchFinish(ui, alias))) await autoSend(ui, alias); return; }
     ui.status((ui.nisMsg || "") + `收集中…（${q.i + 1}/${q.order.length}）${step.label}`);
     if (step.exec) { await step.exec(); q.i++; saveQ(q); continue; }
     const ready = await waitFor(() => step.ready(), 1500, 250);
@@ -5375,7 +5414,8 @@ function armOnClick(fn) {
 async function startQueue(ui, alias) {
   applyRun(curMode());
   const adm = parseAdmitStart(document); // 本次入院時間（首頁就診紀錄）；「整個住院」窗口用
-  if (adm) saveModule(alias, 'admit', { start: adm });
+  const admDept = parseAdmitDept(document); // 本次住院科別（如 TS），顯示在手機查房卡的病人下拉選單最前面
+  if (adm || admDept) saveModule(alias, 'admit', { start: adm || '', dept: admDept || '' });
   const c = cfg();
   let nisMsg = '';
   const wantNis = runOn('nursing') || runOn('nis');
@@ -5443,7 +5483,8 @@ async function sendToPhone(ui, alias) {
 }
 /* NIS 那兩項（護理紀錄、I/O）這一次收集「有結果了」：都抓到新資料，或 NIS 視窗已經回報失敗（不用再空等到逾時） */
 function nisSettled(alias, run, need) {
-  if (need.every((k) => { const m = getData(alias).modules[k]; return m && m.ts >= run.ts; })) return true;
+  // 每一項：抓到新資料，或那個視窗已經寫了「處理完了」記號（抓失敗、沒資料也算），都不必再等
+  if (need.every((k) => { const m = getData(alias).modules[k]; return (m && m.ts >= run.ts) || GM_getValue('hwh:fin:' + k, 0) >= run.ts; })) return true;
   const e = GM_getValue('hwh:err:nis', null);
   return !!(e && e.t >= run.ts && Date.now() - e.t > 15000); // 失敗之後 15 秒內 NIS 視窗都沒有新動靜，才當作真的失敗（失敗後它還可能繼續抓別項）
 }
@@ -5455,6 +5496,7 @@ async function autoSend(ui, alias) {
   const need = ['nursing', 'nis'].filter((k) => run.on[k] !== false);
   ui.status((ui.statusText() || '') + '\n等 NIS 資料後自動傳送…');
   await waitFor(() => nisSettled(alias, run, need), 90000, 400);
+  ui.status(String(ui.statusText() || '').replace(/\n計時[\s\S]*$/, '') + '\n' + timingLine());
   GM_setValue('hwh:xferDone', run.ts);
   try { await sendToPhone(ui, alias); } catch (e) { ui.status('自動傳送失敗：' + (e && e.message ? e.message : e)); }
 }
@@ -5750,7 +5792,9 @@ async function captureRoute(route) {
   // 只處理「腳本自己點開」的分頁（點之前留了記號，120 秒內有效，抓成功才清除；中途重新導向的頁面也算）。使用者自己開的分頁：不讀、不顯示面板、不關閉。
   if (Date.now() - GM_getValue('hwh:sub:' + route, 0) > 120000) return;
   const ui = window.top === window ? makePanel('查房小幫手') : null;
+  GM_setValue('hwh:subStart:' + route, Date.now()); // 這個子頁真的開出來了（主頁用來分辨「還在載入」和「根本沒開」）
   const say = (t) => {
+    finMark(route); // 成功、失敗、沒資料，都是「處理完了」
     if (ui) { ui.status(t); ui.last = t; }
     if (/^已擷取/.test(t)) GM_deleteValue('hwh:err:' + route); else GM_setValue('hwh:err:' + route, { t: Date.now(), msg: String(t).slice(0, 80) });
   };
@@ -5781,7 +5825,7 @@ async function captureRoute(route) {
     } else if (route === 'meds') {
       const ok = await waitFor(() => document.querySelector('#usingDrugCSTPtable tr'), 12000);
       if (!ok) return say('處方頁沒有載入使用中藥品表');
-      await waitStable(() => { const t = document.querySelector('#usingDrugCSTPtable'); return t ? t.rows.length + ':' + t.textContent.length : ''; }, 2000, 20000);
+      await waitStable(() => { const t = document.querySelector('#usingDrugCSTPtable'); return t ? t.rows.length + ':' + t.textContent.length : ''; }, 1000, 20000);
       const t = await resolveTarget(mrnFromTitleDigits());
       if (!t.ok) return say(t.reason);
       const items = parseActiveMeds(document) || [];
@@ -5795,7 +5839,7 @@ async function captureRoute(route) {
       if (!t.ok) return say(t.reason);
       const items = parseNoteList(document) || [];
       // 內文：頁面下方 #viewhistorydata 一次列出每一篇，不用逐篇點開；等它載入穩定後讀（新到舊，依勾選取最新一篇或全部）
-      await waitFor(() => parseNoteBodies(document).length, 8000, 300);
+      if (items.length) await waitFor(() => parseNoteBodies(document).length, 8000, 300); // 清單是空的就不可能有內文，不用等
       await waitStable(() => { const v = document.querySelector('#viewhistorydata'); return v ? String(v.textContent.length) : ''; }, 600, 4000, 200);
       let bodies = parseNoteBodies(document).sort((x, y) => (x.dt < y.dt ? 1 : -1));
       const nh = cfg().notesHours; // 0＝全部；否則只留這幾小時內的，一篇都沒有時附上最新一篇
@@ -5859,12 +5903,14 @@ async function captureNisGrid() {
     await grab();
   };
   const g1 = mine ? await grab() : null;
+  if (mine && !g1) finMark('nis'); // 抓失敗：也是「處理完了」，主頁不必等
   // 第一頁是從今天往後的一週，過去幾天的 I/O 在前一頁：自動往前翻一頁（頁面若整頁重新載入，新頁面會再抓一次並合併）
   const justPaged = Date.now() - GM_getValue('hwh:nisBackDone', 0) < 30000; // 30 秒內剛翻過頁＝這是翻頁後重新載入的頁面
   if (g1 && cfg().nisBackPages > 0 && !justPaged) {
     GM_setValue('hwh:nisBackDone', Date.now());
     await back();
   }
+  if (mine) finMark('nis');
   if (!ui) return;
   if (!mine) {
     note('這是你自己開的視窗，不會自動讀取；要抓請按「抓這一頁」。');
@@ -5962,9 +6008,9 @@ async function nisShellPage() {
   if (flag && Date.now() - flag < 60000) {
     GM_deleteValue('hwh:autoNis');
     GM_setValue('hwh:autoRunAt', Date.now()); // 讓紀錄整合視窗知道這是自動收集帶起來的，抓完可以自己關掉
-    if (runOn('nursing')) { try { await grabNursing(); } catch (e) { note('✘ 自動抓護理紀錄失敗：' + (e && e.message ? e.message : e)); } }
+    if (runOn('nursing')) { try { await grabNursing(); } catch (e) { note('✘ 自動抓護理紀錄失敗：' + (e && e.message ? e.message : e)); } finally { finMark('nursing'); } }
     let gridOk = !runOn('nis'); // 這個套餐沒勾 I/O 就不開紀錄整合查詢
-    if (runOn('nis')) { try { gridOk = await openGridVerified(); } catch (e) { note('✘ 紀錄整合：' + (e && e.message ? e.message : e)); } }
+    if (runOn('nis')) { try { gridOk = await openGridVerified(); } catch (e) { note('✘ 紀錄整合：' + (e && e.message ? e.message : e)); } if (!gridOk) finMark('nis'); }
     if (gridOk && (nisState.nursingOk || !runOn('nursing'))) { note('✔ 抓完，這個視窗即將自動關閉。'); closeSoon(ui); }
     if (!gridOk) {
       note('→ 在這個視窗任意處點一下，我會在那一下裡重開紀錄整合查詢（瀏覽器只允許真人點擊開視窗）。');

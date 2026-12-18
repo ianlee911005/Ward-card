@@ -11091,8 +11091,9 @@ function inkUp(e) {
   if (s) { if (s.pts.length === 1) inkDrawStroke(ink.ctx, s); else inkRedrawStroke(s); } // 單點畫成小圓點；其他把這一畫乾淨重畫
   if (ink.changed) { ink.wrote = true; inkOf(curAlias).ts = Date.now(); inkSaveSoon(); } // 寫的時候不立刻存檔（整份資料轉成文字很慢，會拖慢下一筆），停筆 0.7 秒再存
 }
+const SAVE_IDLE = +(new URLSearchParams(location.search).get('idle')) || 10000; // 存檔很重（整份資料轉文字）：停手 10 秒、關掉筆記、切換病人或離開頁面時才存（測試用 ?idle=毫秒 縮短）
 let inkSaveT = 0; let inkSaveAlias = null;
-function inkSaveSoon() { inkSaveAlias = curAlias; clearTimeout(inkSaveT); inkSaveT = setTimeout(() => inkFlush(false), 1500); }
+function inkSaveSoon() { inkSaveAlias = curAlias; clearTimeout(inkSaveT); inkSaveT = setTimeout(() => inkFlush(false), SAVE_IDLE); }
 function inkFlush(force) { // 存檔要把整份資料轉成文字（卡片＋全部手寫），會卡住畫面；所以只在「停筆夠久」時做，寫字當中絕不做
   if (!inkSaveT) return;
   clearTimeout(inkSaveT); inkSaveT = 0;
@@ -11133,7 +11134,7 @@ function inkAction(a) {
   if (k === 't') { ink.tool = val; inkBar(); }
   else if (k === 'c') { ink.color = +val; if (ink.tool !== 'pen') ink.tool = 'pen'; inkBar(); }
   else if (k === 'w') { ink.wi = +val; if (ink.tool !== 'pen') ink.tool = 'pen'; inkBar(); }
-  else if (k === 'undo') { d.strokes.pop(); d.ts = Date.now(); touch(); inkRedraw(); }
+  else if (k === 'undo') { d.strokes.pop(); d.ts = Date.now(); inkSaveSoon(); inkRedraw(); }
   else if (k === 'bottom') { const wrap = $('#paper').parentElement; const ms = inkMarks(d); const m = ms[ms.length - 1]; const y = Math.max(inkMaxY(d), m ? m.y : 0, $('#ned').offsetHeight / PAPER_W * 10000 - 600) / 10000 * ink.W; wrap.scrollTop = Math.max(0, y - wrap.clientHeight * 0.6); }
   else if (k === 'days') { const box = $('#inkdays'); if (box.hidden) { inkDaysPanel(); box.hidden = false; } else box.hidden = true; }
   else if (k === 'delday') {
@@ -11538,8 +11539,10 @@ function noteEmpty(html) {
   d.querySelectorAll('.dl').forEach((x) => x.remove());
   return !d.textContent.trim() && !d.querySelector('li');
 }
+function noteSaveSoon() { clearTimeout(noteTimer); noteTimer = setTimeout(() => { if (ink.drawing) noteSaveSoon(); else noteSave(); }, SAVE_IDLE); } // 停手 10 秒才存；正在寫字就再等
 function noteSave() {
   clearTimeout(noteTimer);
+  if (inkSaveT) inkFlush(true); // 手寫還沒存的一起存
   if (!noteAlias || !state.cards[noteAlias]) return;
   const html = noteClean($('#ned').innerHTML);
   if (html.length > NOTE_MAX) { toast('筆記太長，這次沒有儲存（請刪減一些）'); return; }
@@ -11642,7 +11645,7 @@ function noteCmd(c) {
   else if (c === 'plain') { x('removeFormat'); x('formatBlock', 'div'); }
   else if (c === 'now') { const d = new Date(); x('insertText', `${d.getMonth() + 1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())} `); }
   noteBarState();
-  clearTimeout(noteTimer); noteTimer = setTimeout(noteSave, 350);
+  clearTimeout(noteTimer); noteSaveSoon();
 }
 function noteBarState() {
   if (!noteAlias) return;
@@ -11656,7 +11659,7 @@ function noteBarState() {
 $('#nbar').addEventListener('pointerdown', (e) => { if (e.target.closest('button')) e.preventDefault(); }); // 點工具列時，輸入框不失焦（鍵盤不會收起）
 $('#nbar').addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
 $('#nbar').addEventListener('click', (e) => { const b = e.target.closest('button[data-n]'); if (b) noteCmd(b.dataset.n); });
-$('#ned').addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(noteSave, 350); noteBarState(); paperFit(); });
+$('#ned').addEventListener('input', () => { clearTimeout(noteTimer); noteSaveSoon(); noteBarState(); paperFit(); });
 $('#paper').addEventListener('click', (e) => { if (e.target === $('#paper') && $('#paper').classList.contains('pt')) noteCaretEnd(); }); // 點紙上空白處＝游標到最後面開始打字
 $('#ned').addEventListener('paste', (e) => { // 貼上一律當純文字，避免把別處的版面帶進來
   e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData('text/plain'); document.execCommand('insertText', false, t);

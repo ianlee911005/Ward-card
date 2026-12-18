@@ -11061,6 +11061,7 @@ function inkGrow(d, y) { // 寫到快到底：紙往下加長
 }
 function inkDown(e) {
   if (!ink.cv || !curAlias) return;
+  ink.lastDownT = performance.now(); ink.lastPT = e.pointerType; // 給下面「補點」判斷用
   if (e.pointerType === 'touch') return; // 手指＝捲動紙面（只有筆／滑鼠寫字）
   if (e.button > 0) return;
   e.preventDefault();
@@ -11229,6 +11230,21 @@ document.addEventListener('pointermove', (e) => { if (ink.drawing) inkMove(e); }
 document.addEventListener('pointerup', inkUp);
 document.addEventListener('pointercancel', inkUp);
 inkCanvas();
+/* iPad 會把「快速連點」當成雙擊：第二下只送滑鼠事件（mousedown／click／dblclick），完全沒有 pointerdown，所以連點的點會少一半。
+   ① 在畫布上取消 touchstart／雙擊／手勢的預設行為，讓系統不要啟動雙擊辨識；
+   ② 萬一還是只收到 mousedown（筆在 250ms 內沒有 pointerdown），就補一個點上去。 */
+if (ink.cv) {
+  ink.cv.addEventListener('touchstart', (e) => { e.preventDefault(); }, { passive: false });
+  ink.cv.addEventListener('dblclick', (e) => e.preventDefault());
+  ink.cv.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+}
+document.addEventListener('mousedown', (e) => {
+  if (!ink.cv || e.target !== ink.cv || e.button > 0 || ink.tool !== 'pen' || !curAlias || ink.drawing) return;
+  if (ink.lastPT === 'touch' || performance.now() - (ink.lastDownT || 0) < 250) return; // 手指，或剛剛已經有 pointerdown：不補
+  e.preventDefault();
+  const d = inkOf(curAlias); const pt = inkPt(e); const s = { c: ink.color, w: INK_W[ink.wi], pts: [pt] };
+  d.strokes.push(s); inkDrawStroke(ink.ctx, s); inkGrow(d, pt[1]); d.ts = Date.now(); ink.wrote = true; inkSaveSoon();
+});
 $('#inkfab').onclick = () => inkAction('open');
 window.addEventListener('resize', () => { if (!ink.drawing) { inkDockApply(); if (!$('#notes').hidden) inkLayout(); } noteFit(); });
 

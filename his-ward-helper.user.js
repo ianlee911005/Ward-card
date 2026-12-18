@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         查房小幫手 (HIS 唯讀擷取)
 // @namespace    his-ward-helper
-// @version      0.9.8
+// @version      0.9.10
 // @updateURL    https://raw.githubusercontent.com/ianlee911005/Ward-card/main/his-ward-helper.user.js
 // @downloadURL  https://raw.githubusercontent.com/ianlee911005/Ward-card/main/his-ward-helper.user.js
 // @description  唯讀擷取病人資料（TPR、檢驗、NIS I/O、護理紀錄24h等），本機去識別化後整理成給 Claude 的資料包
@@ -4120,11 +4120,13 @@ async function dirOpen(keys, ct) {
 }
 /* send(payload) → Promise<回應>（同上：腳本用 GM_xmlhttpRequest，手機頁用 fetch） */
 const DIR_DUP = '這組密碼已經有帳號在用了，請換一組不一樣的密碼。（如果是你自己的帳號要換 Sheet 網址：先按「註銷帳號」，再重新「儲存」。）';
+const dirBusy = (r) => (r && r.err === 'busy' ? new Error('查詢太頻繁（為了防止有人亂猜密碼，電話簿暫時限速），請約 ' + Math.max(1, Math.ceil((+r.wait || 60) / 60)) + ' 分鐘後再試') : null);
 async function dirRegister(send, pass, u) {
   const keys = await dirKeys(pass);
   const ct = await dirSeal(keys, u);
   // 先看這組密碼有沒有人用過：同一組密碼就是同一個帳號，兩個人用同一組會互相蓋掉對方的網址
   const g = await send({ op: 'get', id: keys.id });
+  if (dirBusy(g)) throw dirBusy(g);
   if (g && g.ok) {
     let cur = ''; try { cur = (await dirOpen(keys, g.ct)).u; } catch (e) { cur = ''; }
     if (cur === u) return keys.id; // 已經存過同一個網址，不用動
@@ -4134,6 +4136,7 @@ async function dirRegister(send, pass, u) {
   // 新增（伺服器端只在「還沒有」時才寫入，避免兩人同時存同一組）；舊版電話簿沒有 add 時退回 reg
   let r = await send({ op: 'add', id: keys.id, ct });
   if (r && !r.ok && r.err === 'bad-op') r = await send({ op: 'reg', id: keys.id, ct });
+  if (dirBusy(r)) throw dirBusy(r);
   if (r && !r.ok && r.err === 'exists') throw new Error(DIR_DUP);
   if (!r || !r.ok) throw new Error('儲存失敗：' + ((r && r.err) || '無回應'));
   return keys.id;
@@ -4141,12 +4144,14 @@ async function dirRegister(send, pass, u) {
 async function dirLookup(send, pass) {
   const keys = await dirKeys(pass);
   const r = await send({ op: 'get', id: keys.id });
+  if (dirBusy(r)) throw dirBusy(r);
   if (!r || !r.ok) throw new Error(r && r.err === 'not-found' ? '找不到這組密碼的帳號（密碼打錯，或還沒在電腦上按過「儲存」）' : '查詢失敗：' + ((r && r.err) || '無回應'));
   try { return await dirOpen(keys, r.ct); } catch (e) { throw new Error('找到了但解不開（密碼不符）'); }
 }
 async function dirRemove(send, pass) {
   const keys = await dirKeys(pass);
   const r = await send({ op: 'del', id: keys.id });
+  if (dirBusy(r)) throw dirBusy(r);
   if (!r || !r.ok) throw new Error('刪除失敗：' + ((r && r.err) || '無回應'));
 }
 /* 自己設定的密碼：至少 8 字，擋掉明顯太弱的（全數字、不同的字太少）。回傳問題說明，沒問題回傳空字串 */
@@ -4306,7 +4311,7 @@ function buildCard(alias, M, now) {
   }
   if (M.nursing && M.nursing.records) {
     card.nur = M.nursing.records
-      .map((r) => ({ o: off(r.time), c: cut(r.content, 600) }))
+      .map((r) => ({ o: off(r.time), c: cutNL(r.content, 600) }))
       .filter((r) => r.o != null && r.c)
       .sort((a, b) => b.o - a.o)
       .slice(0, 16)

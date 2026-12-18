@@ -40,7 +40,9 @@ textarea{width:100%;font:inherit;padding:8px;border-radius:10px;border:1px solid
 #pdfdlg .cp{display:flex;justify-content:space-between;align-items:center}#pdfdlg .x{border:0;background:none;font-size:16px;color:var(--tx2);padding:0 6px}
 #pdfdlg label{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:15px}#pdfdlg input[type=checkbox]{width:20px;height:20px}
 #pdfdlg .acts{flex-wrap:wrap}#pdfgo{background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600}#pdfstat{min-height:1.4em;word-break:break-all}
-#notes{position:fixed;left:0;right:0;top:0;height:100%;z-index:18;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#notes{position:fixed;left:0;right:0;bottom:0;height:50vh;max-width:900px;margin:0 auto;z-index:18;background:var(--bg);display:flex;flex-direction:column;border-top:2px solid var(--s1);border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.35);overflow:hidden}
+body.notes-open{padding-bottom:var(--npad,52vh)}
+#notes .nh{cursor:pointer;-webkit-user-select:none;user-select:none}#notes .nh .hint{flex:none;font-size:11px;color:var(--tx2);font-weight:400}
 #notes .nh{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--ln)}#notes .nh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #nclose{background:var(--btn);color:#fff;border-color:var(--btn);font-weight:600;padding:6px 14px}#nclear{padding:6px 9px;line-height:0}
 #nbar{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:6px 10px;border-bottom:1px solid var(--ln);background:var(--bg2);-webkit-overflow-scrolling:touch;scrollbar-width:none}#nbar::-webkit-scrollbar{display:none}
@@ -82,13 +84,13 @@ textarea{width:100%;font:inherit;padding:8px;border-radius:10px;border:1px solid
 <div id="scan" hidden><video id="video" playsinline muted autoplay></video><div class="bar"><div id="bar"></div></div><div class="ctl"><div id="prog"></div><button id="stop" style="margin-top:8px">取消</button></div></div>
 <button id="inkfab" class="fab" aria-label="筆記" title="筆記" hidden>✎</button>
 <div id="inkdock" hidden>
-<div class="dh" id="inkhead"><span class="grab"></span><b id="inktitle">手寫板</b><span class="sp"></span><button data-ink="close" title="收起" aria-label="收起">✕</button></div>
+<div class="dh" id="inkhead"><span class="grab"></span><b id="inktitle">手寫板</b><span class="sp"></span><button data-ink="note" title="打字筆記" aria-label="打字筆記">⌨ 打字</button><button data-ink="close" title="收起" aria-label="收起">✕</button></div>
 <div class="inkbar" id="inkbar" style="margin:2px 8px"><button class="ib" data-ink="t:pen" title="筆" aria-label="筆"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/></svg></button><button class="ib" data-ink="t:eraser" title="橡皮擦" aria-label="橡皮擦"><svg viewBox="0 0 24 24"><path d="M20 20H9l-5-5a2 2 0 0 1 0-3l8-8a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3L13 19"/><path d="M8 11l6 6"/></svg></button><span class="sep"></span><button data-ink="c:0" class="dotb c0" aria-label="黑">●</button><button data-ink="c:1" class="dotb c1" aria-label="紅">●</button><button data-ink="c:2" class="dotb c2" aria-label="藍">●</button><span class="sep"></span><button class="wb" data-ink="w:0" aria-label="細"><i class="wd" style="width:5px;height:5px"></i></button><button class="wb" data-ink="w:1" aria-label="中"><i class="wd" style="width:10px;height:10px"></i></button><button class="wb" data-ink="w:2" aria-label="粗"><i class="wd" style="width:16px;height:16px"></i></button><span class="sep"></span><button class="ib" data-ink="undo" title="復原" aria-label="復原"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="ib" data-ink="bottom" title="最新" aria-label="最新"><svg viewBox="0 0 24 24"><path d="M12 4v13"/><path d="M6 12l6 6 6-6"/><path d="M5 21h14"/></svg></button><button class="ib" data-ink="days" title="刪除" aria-label="刪除"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></button></div>
 <div id="inkdays" hidden></div>
 <div id="inkwrap"><canvas id="inkc"></canvas></div>
 <i class="rz" data-e="n"></i><i class="rz" data-e="s"></i><i class="rz" data-e="e"></i><i class="rz" data-e="w"></i><i class="rz" data-e="nw"></i><i class="rz" data-e="ne"></i><i class="rz" data-e="sw"></i><i class="rz" data-e="se"></i>
 </div>
-<div id="notes" hidden><div class="nh"><button id="nclose" aria-label="完成">完成</button><b id="ntitle">筆記</b><button id="nclear" aria-label="清除全部筆記" title="清除全部筆記"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div><div id="nbar" role="toolbar" aria-label="文字格式"><button data-n="undo" aria-label="復原"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button data-n="redo" aria-label="重做"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button><span class="sep"></span><button data-n="bold" aria-label="粗體"><b>B</b></button><button data-n="italic" aria-label="斜體"><i style="font-family:serif">I</i></button><button data-n="underline" aria-label="底線"><u>U</u></button><button data-n="strikeThrough" aria-label="刪除線"><s>S</s></button><span class="sep"></span><button data-n="col:0" aria-label="黑字" style="color:#161616">●</button><button data-n="col:1" aria-label="紅字" style="color:#d6342c">●</button><button data-n="col:2" aria-label="藍字" style="color:#1d5fd0">●</button><button data-n="hi" aria-label="螢光筆"><span style="background:#fff2a8;color:#222;padding:0 5px;border-radius:3px;font-weight:700">A</span></button><span class="sep"></span><button data-n="h" aria-label="大標題"><b>H</b></button><button data-n="ul" aria-label="項目符號"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button><button data-n="ol" aria-label="編號清單"><svg viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5l1.5-1v4M3.5 14h3l-3 3.5h3"/></svg></button><span class="sep"></span><button data-n="now" aria-label="插入日期時間"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></button><button data-n="plain" aria-label="清除格式"><svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v14M8 19h8"/><path d="M4 4l16 16"/></svg></button></div><div id="ned" contenteditable="true" role="textbox" aria-multiline="true" aria-label="筆記" spellcheck="false" autocapitalize="sentences" enterkeyhint="enter"></div><div id="nfoot"></div></div>
+<div id="notes" hidden><div class="nh"><button id="nclose" aria-label="完成">完成</button><b id="ntitle">筆記</b><span class="hint" id="nhint"></span><button id="nclear" aria-label="清除全部筆記" title="清除全部筆記"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div><div id="nbar" role="toolbar" aria-label="文字格式"><button data-n="undo" aria-label="復原"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button data-n="redo" aria-label="重做"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button><span class="sep"></span><button data-n="bold" aria-label="粗體"><b>B</b></button><button data-n="italic" aria-label="斜體"><i style="font-family:serif">I</i></button><button data-n="underline" aria-label="底線"><u>U</u></button><button data-n="strikeThrough" aria-label="刪除線"><s>S</s></button><span class="sep"></span><button data-n="col:0" aria-label="黑字" style="color:#161616">●</button><button data-n="col:1" aria-label="紅字" style="color:#d6342c">●</button><button data-n="col:2" aria-label="藍字" style="color:#1d5fd0">●</button><button data-n="hi" aria-label="螢光筆"><span style="background:#fff2a8;color:#222;padding:0 5px;border-radius:3px;font-weight:700">A</span></button><span class="sep"></span><button data-n="h" aria-label="大標題"><b>H</b></button><button data-n="ul" aria-label="項目符號"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button><button data-n="ol" aria-label="編號清單"><svg viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5l1.5-1v4M3.5 14h3l-3 3.5h3"/></svg></button><span class="sep"></span><button data-n="now" aria-label="插入日期時間"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></button><button data-n="plain" aria-label="清除格式"><svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v14M8 19h8"/><path d="M4 4l16 16"/></svg></button></div><div id="ned" contenteditable="true" role="textbox" aria-multiline="true" aria-label="筆記" spellcheck="false" autocapitalize="sentences" enterkeyhint="enter"></div><div id="nfoot"></div></div>
 <div id="pdfdlg" hidden><div class="pdfbox"><div class="cp"><b>匯出 PDF</b><button id="pdfx" class="x" aria-label="關閉">✕</button></div><div class="sub" id="pdfinfo" style="margin:6px 0"></div><label id="pdflab"><input type="checkbox" id="pdfnote" checked> 含筆記（打字／手寫）</label><div class="acts"><button id="pdfgo">產生 PDF</button></div><div class="sub" id="pdfstat"></div><div class="acts" id="pdfout" hidden><button id="pdfshare">分享／存到檔案</button><button id="pdfdl">下載</button><button id="pdfopen">開啟</button></div><div class="sub">PDF 內含病人資料，請只存到安全的地方。檔案在這支裝置上產生，不會上傳。</div></div></div>
 <div id="toast"></div>
 <script>(function webpackUniversalModuleDefinition(root, factory) {
@@ -10623,13 +10625,84 @@ async function cloudPut(cfg, keys, card, ttl, send) {
   if (!r || !r.ok) throw new Error('上傳失敗：' + ((r && r.err) || '無回應'));
   return { id: s.id, bytes: s.ct.length };
 }
+async function cloudRowBytes(keys, row) { // 解開一列 → 明文位元組
+  const u = b64urlToBytes(String(row.ct || ''));
+  if (u.length < 29) throw new Error('密文太短');
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12), additionalData: cEnc(String(row.id)) }, keys.aes, u.slice(12)));
+}
+const MEMO_MAGIC = 'HM1\n';
+const isMemoBytes = (u) => u.length > 8 && u[0] === 0x48 && u[1] === 0x4d && u[2] === 0x31 && u[3] === 0x0a;
 async function cloudPull(cfg, keys, send) {
   const r = await send({ t: cfg.t, op: 'list' });
   if (!r || !r.ok) throw new Error('讀取失敗：' + ((r && r.err) || '無回應'));
-  const cards = [];
+  const cards = []; const chunks = [];
   let bad = 0;
-  for (const row of r.rows || []) { try { cards.push(await cloudOpen(keys, row)); } catch (e) { bad++; } }
-  return { cards, bad, total: (r.rows || []).length };
+  for (const row of r.rows || []) {
+    try {
+      const u = await cloudRowBytes(keys, row);
+      if (isMemoBytes(u)) { // 筆記（打字／手寫）：一份筆記可能拆成好幾列
+        const nl = u.indexOf(0x0a, 4); const h = JSON.parse(new TextDecoder().decode(u.slice(4, nl)));
+        if (h && h.k === 'm' && typeof h.a === 'string' && h.n >= 1 && h.n <= MEMO_MAX_PIECES && h.i >= 0 && h.i < h.n) chunks.push({ h, b: u.slice(nl + 1) }); else bad++;
+        continue;
+      }
+      const card = await unpackCard(bytesToB64url(u));
+      if (!card || card.v !== 1 || !card.a) throw new Error('卡片格式不符');
+      cards.push(card);
+    } catch (e) { bad++; }
+  }
+  return { cards, memos: await memoAssemble(chunks), bad, total: (r.rows || []).length };
+}
+/* ----- 筆記同步：每位病人一份「筆記包」{ a, note:{html,ts}, ink:{strokes,marks,h,ts,cleared} }，壓縮、加密後切成 ≤ 28000 位元組的片段，各存一列 ----- */
+const MEMO_MAX_PIECES = 20;
+const MEMO_PIECE = 28000;
+async function memoAssemble(chunks) {
+  const groups = new Map();
+  for (const c of chunks) { const k = c.h.a + '\n' + c.h.t; const g = groups.get(k) || { a: c.h.a, t: c.h.t, n: c.h.n, parts: new Map() }; g.parts.set(c.h.i, c.b); groups.set(k, g); }
+  const best = {};
+  for (const g of groups.values()) {
+    if (g.parts.size !== g.n) continue; // 還沒傳完（或舊片段殘留）：不採用
+    if (!best[g.a] || g.t > best[g.a].t) best[g.a] = g;
+  }
+  const out = {};
+  for (const [a, g] of Object.entries(best)) {
+    try {
+      let len = 0; for (let i = 0; i < g.n; i++) len += g.parts.get(i).length;
+      const all = new Uint8Array(len); let o = 0; for (let i = 0; i < g.n; i++) { all.set(g.parts.get(i), o); o += g.parts.get(i).length; }
+      const m = await unpackCard(bytesToB64url(all));
+      if (m && m.a === a) out[a] = { note: m.note || null, ink: m.ink || null, n: g.n, t: g.t };
+    } catch (e) { /* 壞掉的就略過 */ }
+  }
+  return out;
+}
+async function memoId(keys, alias, i) {
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', keys.mac, cEnc('memo:' + alias + ':' + i)));
+  return 'c' + cHex(sig.slice(0, 8));
+}
+/* 上傳一位病人的筆記包；prevN＝之前已知的片段數（變少時把多的片段刪掉）。回傳新的片段數 */
+async function cloudPutMemo(cfg, keys, memo, ttl, send, prevN) {
+  const all = b64urlToBytes(await packCard(memo));
+  const n = Math.max(1, Math.ceil(all.length / MEMO_PIECE));
+  if (n > MEMO_MAX_PIECES) throw new Error('這位病人的筆記太大，沒辦法同步（可以先清掉一些手寫）');
+  const t = Date.now();
+  for (let i = 0; i < n; i++) {
+    const id = await memoId(keys, memo.a, i);
+    const head = cEnc(MEMO_MAGIC + JSON.stringify({ k: 'm', a: memo.a, i, n, t }) + '\n');
+    const piece = all.slice(i * MEMO_PIECE, (i + 1) * MEMO_PIECE);
+    const pt = new Uint8Array(head.length + piece.length); pt.set(head); pt.set(piece, head.length);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: cEnc(id) }, keys.aes, pt));
+    const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
+    const r = await send({ t: cfg.t, op: 'put', id, ct: bytesToB64url(out), ttl });
+    if (!r || !r.ok) throw new Error('筆記上傳失敗：' + ((r && r.err) || '無回應'));
+  }
+  for (let i = n; i < (prevN || 0); i++) await send({ t: cfg.t, op: 'del', id: await memoId(keys, memo.a, i) });
+  return n;
+}
+async function cloudDelMemo(cfg, keys, alias, n, send) {
+  for (let i = 0; i < Math.max(1, n || 1); i++) {
+    const r = await send({ t: cfg.t, op: 'del', id: await memoId(keys, alias, i) });
+    if (!r || !r.ok) throw new Error('刪除失敗：' + ((r && r.err) || '無回應'));
+  }
 }
 /* 刪掉這位病人在雲端的那一列（同一床號永遠同一列代號） */
 async function cloudDel(cfg, keys, alias, send) {
@@ -10788,7 +10861,7 @@ const ink = { tool: 'pen', color: 0, wi: 1, drawing: false, cur: null, cv: null,
 const inkCanvas = () => { ink.cv = $('#inkc'); ink.ctx = ink.cv ? ink.cv.getContext('2d') : null; };
 function inkOf(a) {
   const all = state.ink || (state.ink = {});
-  return all[a] || (all[a] = { strokes: [], marks: [], h: INK_H0, ts: Date.now() });
+  return all[a] || (all[a] = { strokes: [], marks: [], h: INK_H0, ts: 0 }); // ts＝最後一次真的有改動的時間（只是打開不算）；同步時以它比新舊
 }
 const UI = 'hwv:ui';
 const INK_SN = 28; // 靠近螢幕邊緣多少 px 就吸附
@@ -10961,6 +11034,7 @@ function inkAction(a) {
   const [k, val] = a.split(':');
   if (k === 'open') { if (isPhone()) { noteOpen(); return; } ui.open = true; inkDockApply(); return; }
   if (k === 'close') { ui.open = false; inkDockApply(); return; }
+  if (k === 'note') { ui.open = false; inkDockApply(); noteOpen(); return; } // 平板：從手寫板切到打字筆記
   if (!curAlias || !state.cards[curAlias]) return;
   const d = inkOf(curAlias);
   if (k === 't') { ink.tool = val; inkBar(); }
@@ -10979,7 +11053,7 @@ function inkAction(a) {
   }
   else if (k === 'clear') {
     if ((d.strokes.length || d.marks.length) && !confirm('清除這位病人的全部手寫？')) return;
-    d.strokes = []; d.marks = []; d.h = INK_H0; d.ts = Date.now(); touch(); inkLayout(); $('#inkdays').hidden = true;
+    d.strokes = []; d.marks = []; d.h = INK_H0; d.cleared = true; d.ts = Date.now(); touch(); inkLayout(); $('#inkdays').hidden = true;
   }
 }
 /* ----- 浮動視窗：拖標題列移動、拖邊緣／四角調整寬高（手指或筆都可以），靠近螢幕邊緣會吸附 ----- */
@@ -11188,7 +11262,7 @@ async function syncNow(manual) {
   const b = $('#btnsync'); b.textContent = '同步中…'; b.disabled = true;
   try {
     const keys = await (cloudKeysP || (cloudKeysP = cloudKeys(cloud.p)));
-    for (const a of Object.keys(state.pend || {})) { if (delBusy.has(a)) continue; try { await cloudDel(cloud, keys, a, viewSend); delete state.pend[a]; save(); } catch (e) { break; } } // 先補刪之前沒刪成功的雲端卡片
+    for (const a of Object.keys(state.pend || {})) { if (delBusy.has(a)) continue; try { await cloudDropAll(keys, a); delete state.pend[a]; save(); } catch (e) { break; } } // 先補刪之前沒刪成功的雲端卡片
     const r = await cloudPull(cloud, keys, viewSend);
     let got = 0; let newest = null;
     for (const c of r.cards) {
@@ -11200,11 +11274,14 @@ async function syncNow(manual) {
       if (state.pend) delete state.pend[c.a]; // 雲端有更新的卡片（同床新病人）：不要再把它刪掉
       got++; if (!newest || c.ts > newest.ts) newest = c;
     }
-    if (got) { if (!curAlias || (manual && newest)) curAlias = newest.a; save(); render(); }
+    if (got) { if (!curAlias || (manual && newest)) curAlias = newest.a; }
+    const mr = await memoSyncStep(r.memos || {}, keys);
+    if (got || mr.applied || mr.pushed) { save(); render(); if (mr.applied && !$('#inkdock').hidden) { ink.shown = null; inkLayout(); inkRedraw(); } }
     lastSync = Date.now(); renderCloudUi();
     if (r.bad) toast(`有 ${r.bad} 筆解不開（密碼不符？請重掃設定 QR）`);
-    else if (got) toast(`已同步 ${got} 位`);
-    else if (manual) toast(r.total ? '沒有比手機上更新的資料' : '雲端沒有卡片');
+    else if (mr.err && manual) toast(mr.err);
+    else if (got || mr.applied) toast(`已同步${got ? ' ' + got + ' 位' : ''}${mr.applied ? (got ? '，' : ' ') + '筆記已更新' : ''}`);
+    else if (manual) toast(mr.pushed ? '筆記已上傳' : r.total ? '沒有比手機上更新的資料' : '雲端沒有卡片');
   } catch (e) {
     cloudKeysP = null;
     if (manual) toast('同步失敗：' + (e && e.message ? e.message : '網路或網址有問題'));
@@ -11212,7 +11289,7 @@ async function syncNow(manual) {
 }
 
 /* ---------- 事件 ---------- */
-function touch() { const v = state.cards[curAlias]; if (v) { v.upd = Date.now(); save(); } }
+function touch() { const v = state.cards[curAlias]; if (v) { v.upd = Date.now(); save(); memoSoon(); } }
 /* 筆點工具列：有些裝置筆點下去不一定產生 click，所以筆在按鈕上「按下→放開」時直接觸發一次，並略過隨後可能出現的原生 click（避免重複） */
 let penTap = null; let penDone = null;
 document.addEventListener('pointerdown', (e) => {
@@ -11238,6 +11315,58 @@ document.addEventListener('click', (e) => {
 });
 /* 刪除病人：手機本機刪掉，並請雲端窗口把加密的那一列也刪掉；雲端沒刪成時留下記號，之後同步不會把它再抓回來 */
 const delBusy = new Set(); // 正在刪雲端的床號（同步時不要重複補刪）
+async function cloudDropAll(keys, a) { // 雲端：卡片那一列＋筆記的所有片段
+  await cloudDel(cloud, keys, a, viewSend);
+  await cloudDelMemo(cloud, keys, a, (state.memoN || {})[a] || 1, viewSend);
+  if (state.memoN) delete state.memoN[a];
+}
+/* ---------- 筆記同步（打字＋手寫）：同一組密碼加密後放在同一個 Google Sheet，換裝置按「同步」就拿得到；各部分以「最後修改時間」較新者為準 ---------- */
+const noteTs = (n) => (n && n.ts) || 0;
+const inkTs = (k) => (k && (k.strokes.length || k.marks.length || k.cleared) ? k.ts || 0 : 0);
+function inkClean(k) { // 雲端來的手寫資料：只收形狀正確、數量合理的
+  try {
+    if (!k || !Array.isArray(k.strokes) || !Array.isArray(k.marks) || k.strokes.length > 30000) return null;
+    const num = (x) => typeof x === 'number' && isFinite(x);
+    const strokes = [];
+    for (const s of k.strokes) {
+      if (!s || !Array.isArray(s.pts) || s.pts.length < 1 || s.pts.length > 8000 || !num(s.w) || ![0, 1, 2].includes(s.c)) return null;
+      const pts = s.pts.map((p) => (Array.isArray(p) && num(p[0]) && num(p[1]) ? [p[0], p[1]] : null));
+      if (pts.includes(null)) return null;
+      strokes.push({ c: s.c, w: s.w, pts });
+    }
+    const marks = k.marks.filter((m) => m && num(m.y) && typeof m.l === 'string').slice(0, 400).map((m) => ({ y: m.y, l: String(m.l).slice(0, 30) }));
+    return { strokes, marks, h: num(k.h) && k.h >= INK_H0 && k.h < 2000000 ? k.h : INK_H0, ts: num(k.ts) ? k.ts : 0, cleared: !!k.cleared };
+  } catch (e) { return null; }
+}
+let memoT = 0;
+function memoSoon() { // 筆記有改動：幾秒後自動同步（沒設定雲端就不做）
+  if (!(cloud && cloud.p)) return;
+  clearTimeout(memoT);
+  memoT = setTimeout(() => { if (syncing) memoSoon(); else syncNow(false); }, 6000);
+}
+async function memoSyncStep(remote, keys) { // 先套用較新的雲端筆記，再把本機較新的傳上去
+  const res = { applied: 0, pushed: 0, err: '' };
+  if (!state.memoN) state.memoN = {};
+  if (!state.notes) state.notes = {};
+  if (!state.ink) state.ink = {};
+  for (const [a, m] of Object.entries(remote)) state.memoN[a] = m.n;
+  for (const a of Object.keys(state.cards)) {
+    const rm = remote[a]; let up = false;
+    const rn = rm && rm.note && typeof rm.note.html === 'string' ? { html: noteClean(rm.note.html), ts: +rm.note.ts || 0 } : null;
+    const ln = state.notes[a];
+    if (rn && rn.ts > noteTs(ln)) { if (a !== noteAlias) { state.notes[a] = rn; res.applied++; } }
+    else if (ln && noteTs(ln) > (rn ? rn.ts : 0) && !(noteEmpty(ln.html) && !rn)) up = true;
+    const rk = rm && rm.ink ? inkClean(rm.ink) : null;
+    const lk = state.ink[a];
+    if (rk && inkTs(rk) > inkTs(lk)) { if (!(ink.drawing && a === curAlias)) { state.ink[a] = rk; res.applied++; } }
+    else if (lk && inkTs(lk) > inkTs(rk)) up = true;
+    if (up) {
+      const cn = state.notes[a]; const ck = state.ink[a];
+      try { state.memoN[a] = await cloudPutMemo(cloud, keys, { a, note: cn || null, ink: ck && inkTs(ck) ? ck : null }, CLOUD_KEEP_H, viewSend, state.memoN[a] || 0); res.pushed++; } catch (e) { res.err = (e && e.message) || '筆記同步失敗'; }
+    }
+  }
+  return res;
+}
 async function dropPatients(list) {
   const gone = state.gone || (state.gone = {});
   const now = Date.now();
@@ -11250,7 +11379,7 @@ async function dropPatients(list) {
   list.forEach((a) => delBusy.add(a));
   try {
     const keys = await (cloudKeysP || (cloudKeysP = cloudKeys(cloud.p)));
-    for (const a of list) { await cloudDel(cloud, keys, a, viewSend); delete pend[a]; save(); }
+    for (const a of list) { await cloudDropAll(keys, a); delete pend[a]; save(); }
     toast('已刪除（含雲端）');
   } catch (err) { cloudKeysP = null; toast('已從手機刪除；雲端沒刪成（網路？），不會再被抓回來，下次同步會再試著刪雲端那份'); }
   finally { list.forEach((a) => delBusy.delete(a)); }
@@ -11264,7 +11393,7 @@ const pad2 = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const mdw = (d) => `${d.getMonth() + 1}/${d.getDate()}（週${WD[d.getDay()]}）`;
 const noteOf = (a) => (state.notes || {})[a];
-const hasNotes = (a) => { const n = noteOf(a); const k = (state.ink || {})[a]; return !!(n || (k && (k.strokes.length || k.marks.length))); };
+const hasNotes = (a) => { const n = noteOf(a); const k = (state.ink || {})[a]; return !!((n && !noteEmpty(n.html)) || (k && (k.strokes.length || k.marks.length))); };
 let noteAlias = null; let noteTimer = 0;
 
 /* 只留我們允許的標籤與顏色（筆記來自 contenteditable，存取前一律過濾） */
@@ -11321,15 +11450,31 @@ function noteSave() {
   const html = noteClean($('#ned').innerHTML);
   if (html.length > NOTE_MAX) { toast('筆記太長，這次沒有儲存（請刪減一些）'); return; }
   if (!state.notes) state.notes = {};
-  if (noteEmpty(html)) delete state.notes[noteAlias]; else state.notes[noteAlias] = { html, ts: Date.now() };
-  state.cards[noteAlias].upd = Date.now(); // 和手寫一樣：寫的時候卡片不會突然過期
+  const had = state.notes[noteAlias];
+  if (!(had && had.html === html) && !(!had && noteEmpty(html))) { // 內容真的有變才更新時間（同步靠它比新舊）
+    if (noteEmpty(html)) state.notes[noteAlias] = { html: '', ts: Date.now() }; // 清空也要留一筆「空的」，才能同步給其他裝置
+    else state.notes[noteAlias] = { html, ts: Date.now() };
+    memoSoon();
+  }
+  state.cards[noteAlias].upd = Date.now();
   save();
   $('#nfoot').textContent = `已自動儲存 ${pad2(new Date().getHours())}:${pad2(new Date().getMinutes())}　${noteClean($('#ned').innerHTML).length} / ${NOTE_MAX} 字元`;
 }
-function noteFit() { // 鍵盤出現時，編輯視窗跟著可視區縮小，工具列不會被擋住
+/* 筆記是「下半螢幕」的面板：上半部還看得到卡片。點輸入框 → 鍵盤彈出，面板撐滿鍵盤上方的可視區；
+   點上方標題列（筆記・床號）→ 鍵盤收起，面板回到下半螢幕。 */
+let noteBaseH = 0;
+const noteKb = () => { const v = window.visualViewport; return document.activeElement === $('#ned') && !!v && v.height < noteBaseH - 100; };
+function noteFit() {
   const el = $('#notes'); const v = window.visualViewport;
   if (el.hidden) return;
-  if (v) { el.style.top = v.offsetTop + 'px'; el.style.height = v.height + 'px'; } else { el.style.top = '0'; el.style.height = '100%'; }
+  const H = v ? v.height : window.innerHeight;
+  if (!noteBaseH || (document.activeElement !== $('#ned') && H > noteBaseH - 100)) noteBaseH = H; // 沒有鍵盤時的可視高度（旋轉螢幕也會更新）
+  const kb = noteKb();
+  const h = kb ? H : Math.round(noteBaseH * 0.5);
+  const bottom = v ? Math.max(0, window.innerHeight - (v.offsetTop + v.height)) : 0;
+  el.style.height = h + 'px'; el.style.bottom = bottom + 'px';
+  document.body.style.setProperty('--npad', (Math.round(noteBaseH * 0.5) + 12) + 'px');
+  $('#nhint').textContent = kb ? '▼ 點這裡收起鍵盤' : '▲ 點輸入框開鍵盤';
 }
 function noteCaretEnd() {
   const ed = $('#ned'); ed.focus();
@@ -11349,7 +11494,7 @@ function noteOpen() {
     ed.append(dl, nl);
   }
   $('#ntitle').textContent = '筆記 · ' + noteAlias;
-  $('#notes').hidden = false; document.body.style.overflow = 'hidden';
+  noteBaseH = 0; $('#notes').hidden = false; document.body.classList.add('notes-open');
   noteFit(); noteBarState();
   if (!n || noteEmpty(n.html)) noteCaretEnd();
   ed.scrollTop = ed.scrollHeight;
@@ -11364,7 +11509,7 @@ function noteClose() {
   while (ed.lastChild && (emptyBlk(ed.lastChild) || (ed.lastChild.nodeType === 3 && !ed.lastChild.nodeValue.trim()))) ed.lastChild.remove();
   if (ed.lastChild && ed.lastChild.classList && ed.lastChild.classList.contains('dl')) ed.lastChild.remove();
   noteSave();
-  $('#notes').hidden = true; document.body.style.overflow = ''; $('#ned').blur();
+  $('#notes').hidden = true; document.body.classList.remove('notes-open'); $('#ned').blur();
   noteAlias = null; render();
 }
 function noteCmd(c) {
@@ -11408,10 +11553,20 @@ $('#ned').addEventListener('paste', (e) => { // 貼上一律當純文字，避�
 $('#ned').addEventListener('drop', (e) => e.preventDefault());
 document.addEventListener('selectionchange', noteBarState);
 $('#nclose').onclick = noteClose;
+let noteHeadWas = false; // 按下去之前輸入框是不是有焦點（瀏覽器在按下的瞬間就會先把焦點拿走）
+document.querySelector('#notes .nh').addEventListener('pointerdown', () => { noteHeadWas = document.activeElement === $('#ned'); }, true);
+document.querySelector('#notes .nh').addEventListener('click', (e) => { // 點標題列：開／收鍵盤（按鈕本身不算）
+  if (e.target.closest('button')) return;
+  const ed = $('#ned'); if (noteHeadWas) { ed.blur(); const s = window.getSelection(); if (s) s.removeAllRanges(); } else noteCaretEnd();
+  noteHeadWas = false;
+  setTimeout(noteFit, 50); setTimeout(noteFit, 350);
+});
+$('#ned').addEventListener('focus', () => { setTimeout(noteFit, 50); setTimeout(noteFit, 400); });
+$('#ned').addEventListener('blur', () => { setTimeout(noteFit, 50); setTimeout(noteFit, 400); });
 $('#nclear').onclick = () => {
   if (!noteAlias) return;
   if (!noteEmpty(noteClean($('#ned').innerHTML)) && !confirm('清除這位病人的全部打字筆記？')) return;
-  $('#ned').innerHTML = ''; noteSave(); $('#notes').hidden = true; document.body.style.overflow = ''; noteAlias = null; render();
+  $('#ned').innerHTML = ''; noteSave(); $('#notes').hidden = true; document.body.classList.remove('notes-open'); noteAlias = null; render();
 };
 if (window.visualViewport) { window.visualViewport.addEventListener('resize', noteFit); window.visualViewport.addEventListener('scroll', noteFit); }
 window.addEventListener('pagehide', () => { if (!$('#notes').hidden) noteSave(); });
